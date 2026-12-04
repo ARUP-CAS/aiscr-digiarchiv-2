@@ -53,8 +53,13 @@ public class FeedbackServlet extends HttpServlet {
         
         if (canSend(request, response)) {
           String systemMail = Options.getInstance().getJSONObject("mail").getString("destMail");
-          sendMail(js.getString("name"), systemMail, js.getString("text"), js.getString("ident_cely"), js.getString("mail")).toString();
-          response.getWriter().println(sendMail(js.getString("name"), js.getString("mail"), js.getString("text"), js.getString("ident_cely"), systemMail).toString());
+          String senderMail = LoginServlet.user(request).optString("email", js.getString("mail"));
+          sendMail(js.getString("name"), systemMail, js.getString("text"), js.getString("ident_cely"), senderMail).toString();
+          if (LoginServlet.isLogged(request)) {
+            response.getWriter().println(sendMail(js.getString("name"), senderMail, js.getString("text"), js.getString("ident_cely"), systemMail).toString());
+          } else {
+            response.getWriter().println("{\"hasError\": false}");
+          }
           
           AppState.writeFeedbackIP(request.getRemoteAddr());
         }
