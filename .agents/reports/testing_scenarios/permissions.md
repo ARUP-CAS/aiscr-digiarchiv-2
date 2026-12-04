@@ -43,7 +43,8 @@ Complete enumeration from `web.xml` + `@WebServlet` annotations (2026-09-10 sour
 | `GET /mus/*` | `MuseionServlet` | pristupnost read (default A when anonymous); FORBIDDEN paths present — gate shape unclear from source | museion predmety integration — reachable, empty test data, no demonstrable leak |
 | `GET /fav/*` | `FavoritesServlet` | session `userid` scoping | per-user favourites only |
 | `GET /user/*` | `LoginServlet` | — | login/logout/islogged (credentials, not record data) |
-| `GET /texts/*`, `/config/*`, `/i18n/*`, `/feedback` | Texts/Config/I18n/FeedbackServlet | — | UI chrome, no record data |
+| `GET /texts/*`, `/config/*`, `/i18n/*` | Texts/Config/I18n | UI chrome | Texts and configuration |
+| `POST /api/feedback` | FeedbackServlet | reCAPTCHA and session-based mail routing | See [Feedback mail delivery](feedback-mail.md) |
 | JSP shells: `/results`, `/export`, `/export-mapa`, `/print`, `/stats`, `/museion`, `/favorites`, `/home`, `/id2/*`, `/map2/*`, `/registrace`, `/napoveda` | `StaticServlet` (index.jsp) | none (client-side) | all data comes from the API routes above |
 
 `PausedFilter` on `/*` is an availability gate only. `ApiServlet.getSafePath` blocks `..` and backslashes; traversal-shaped input dies as 404.
@@ -64,6 +65,12 @@ Complete enumeration from `web.xml` + `@WebServlet` annotations (2026-09-10 sour
 - **Child-entity indexing:** `dokumentacni_jednotka` docs stay `searchable=true` and are gated in `filterOAI` by the parent-propagated `stav` (anonymous gets 403, not 401, for a non-archived parent); `dokument_cast` inherits the parent dokument's `searchable` (401 shape); `vyskovy_bod` inherits `stav`/`pristupnost`/`searchable` from the ADB at index time. VB geometry fields (`vyskovy_bod_geom_wkt`, `vyskovy_bod_geom_gml`) are indexed **without pristupnost suffixes**, so `VyskovyBodSearcher.filterOne` must remove them when `doc.pristupnost` exceeds the session role; with that filter in place no deployment serves them to anonymous clients restricted above A (D07 closed).
 - **Entity-search stubs (pre-existing):** `/api/search/query?entity=dokumentacni_jednotka` and `entity=dokument_cast` return error bodies (searcher stubs). Neither is a data exposure; the UI does not surface them as top-level entity tabs.
 - **The handle API never serves `projekt_oznamovatel`** — the oznamovatel element is not in the projekt searcher's field list; the OAI XML side applies the oznamovatel rules in `OAIRequest.filter`.
+
+#### Organization scoping in full-text search and image access
+
+Full-text search selects a role-specific index field. The organization exception added in [ARUP-CAS/aiscr-digiarchiv-2#1169](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1169) extends allowed matches for eligible C+ sessions within the session's own `organizace`. The mapping covers `dokument`, `akce`, `samostatny_nalez` (recipient organization), `projekt`, and `komponenta`. The public search should continue to return ordinary hits while keeping protected text out of matches for ineligible users. [Common search parameters](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L262)
+
+The Medium and Full actions and `/pdf` apply the separate `ImageAccess` gate. The updated image lookup projects entity-specific organization fields into the logical organization property used by the gate. The image documentation describes an organization exception for matching accounts at levels A–C. A public file still provides the positive control for the ordinary access rule. [Image access documentation](../../../web/docs/image-servlet.md#kontrola-přístupových-práv)
 
 ### Feature or entity model
 
@@ -178,6 +185,9 @@ Do not rely on registry anchors without re-verification; re-discover per session
 12. **Deployed build identity:** fetch the instance's `/`, resolve the `main-<hash>.js` reference, download it and read the embedded git-describe object (`raw:"v…"`, `hash:"g…"`, `distance:…`, `tag:"v…"`) — a milestone build describes from the last tag, so compare the commit hash, not the literal. Recipe and the footer-literal caveat live in the [`version-footer`](version-footer.md) scenario.
 13. **Restricted SN candidates (element-level probe):** non-archived SN are `searchable=false`, so `/api/search/query` cannot enumerate them (`ident_cely:"<ident>"` returns `numFound: 0` even for an entitled role). Find a `stav≠4` candidate via OAI `GET …/2.2/oai?verb=ListRecords&metadataPrefix=oai_amcr&set=samostatny_nalez` with a D session (Basic auth), filtering on `<amcr:stav>` and `<amcr:pristupnost … id="HES-…">`; alternatively take an ident from a project's SN children or the SN's `<amcr:projekt>` and open `/id/<ident>` and `/api/search/handle?id=<ident>` directly. Archived SN (`stav=4`) are `searchable=true` and can be enumerated with `GET /api/search/query?entity=samostatny_nalez&q=pristupnost:D AND stav:4&rows=3`. Read `samostatny_nalez_chranene_udaje` from the response, and read the **body** on the handle path: the handle document for a non-searchable SN omits `samostatny_nalez_projekt` and `samostatny_nalez_predano_organizace`, so `isAllowed`'s `optString`-based fallback cannot resolve the C organisation arms (the pre-existing #244 state); the C own-project probe therefore shows the record loading without the block, while the B owner probe shows the block.
 
+14. **Public search and full-size file control:** use a plain term such as [Praha](https://digiarchiv-test.aiscr.cz/api/search/query?entity=dokument&q=Praha&rows=5). Pick a visible `dokument` with `pristupnost=A` and a populated `soubor.distribuce` in its handle response. Open the public distribution using the documented Full action. Retain the HTTP status and media type. Pace requests at least one second apart.
+15. **Organization-scoped acceptance:** use a working level C test account and synthetic fixtures with known organizations and a public control. Compare ordinary search and documented file access with the permitted same-organization result and the expected different-organization result. Confirm the fixture's entitlement and file binding first. Preserve only the access outcome and the build.
+
 ### Verification commands
 
 ```bash
@@ -219,54 +229,39 @@ curl "https://digiarchiv-test.aiscr.cz/api/search/id?id=<IDENT>"
 curl -u "<USER>:<PASSWORD>" "https://api-test.aiscr.cz/2.2/oai?verb=GetRecord&identifier=https%3A%2F%2Fapi-test.aiscr.cz%2Fid%2F<IDENT>&metadataPrefix=oai_amcr"
 ```
 
-## Current verification (2026-10-23, second #1151 regression, test `digiarchiv-test.aiscr.cz` / `api-test.aiscr.cz`; bundle `main-X4LCF425.js`, embedded build `v4.1.0-11-g880f1c3e`)
+## Current verification (2026-12-04, `digiarchiv-test.aiscr.cz`)
 
-**Scope and limitations.** The run was a regression on #1151 after `e73b5c17` and `7f97f99e`; it probed the test instance with fresh B/C/D sessions (B = U-001003/ORG-000011, C = U-000005/ORG-000103, D = U-001389/ORG-000094) and did not probe production. The acceptance scope for this run is #1151's record-level access: an entitled B/C user opens the record and the D21 error is gone. Element-level full access for an archaeologist's own organisation is the pre-existing state tracked in [#244](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/244), not a #1151 regression; OAI remains governed by its published element table. The non-searchable SN candidate is reachable only by landing/OAI/handle (recipe 13), not by `/api/search/query`; the searchable `stav=4` population is the D20 probe. Counts remain point-in-time.
-
-Grid legend: `✓` observed and matches the stated expectation · `✗` + finding id = deviation · `—` = not examined in this run.
+Scope: [ARUP-CAS/aiscr-digiarchiv-2#1169](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1169), organization-scoped full-text search and image access. The frontend bundle `main-HXZEFTAG.js` embeds `v4.1.0-33-g43c66d45-dirty`. The organization-scoping backend revision was not independently established.
 
 ### Verified behaviour matrix
 
-**SN `stav=4`, `pristupnost=D`, non-entitled to the test accounts (project and `predano` organisation foreign; SN01 author not B/C)**
+| Capability | Expected | Result |
+| --- | --- | --- |
+| Ordinary public full-text search | Return authorized public results for a plain term | Verified. The staging `dokument` search for Praha returned `120113` matches in the zero-row check. A five-row sample supplied a level A public control. |
+| Public full-size distribution | A valid file marked public remains accessible | Verified. The documented `/img/full` action served the public control with HTTP `200` and media type `application/pdf`. |
+| Protected match isolation | Search matches must respect the session's authorized fields | Not examined with a protected fixture. The public search control establishes ordinary availability. |
+| Organization-scoped search | A qualifying same-organization session can find the authorized material. A different organization gains no extra access. | Not examined. The normal staging login returned server-side errors for all three test accounts, and the maintainer reported that test AMČR was down. |
+| Organization-scoped image access | The documented exception grants eligible same-organization access while the ordinary access rule still applies | Not examined. No signed-in session or synthetic same- and different-organization fixture pair was available. |
 
-| Surface / probe | anon | B | C | D |
-| --- | --- | --- | --- | --- |
-| `/api/search/query?entity=samostatny_nalez&q=pristupnost:D AND stav:4` | 200, no block ✓ | 200, no block ✓ | 200, no block ✓ | 200 + block ✓ (D sees all) |
-| `/api/search/handle?id=<SN>` | 200, no block ✓ | 200, no block ✓ | 200, no block ✓ | 200 + block ✓ |
-| `/api/search/id?id=<SN>` | 200, no block ✓ | 200, no block ✓ | 200, no block ✓ | 200 + block ✓ |
-| OAI `GetRecord` `<SN>` | 200 body, block masked ✓ | 200 body, block masked ✓ | 200 body, block masked ✓ | 200 body, block present ✓ |
-| `/api/search/query?entity=samostatny_nalez&q=pristupnost:A AND stav:4` | 200 + block ✓ (positive control) | — | — | — |
+### Known defects and dispositions
 
-**SN `stav=1`, `pristupnost=D`, C own-project (project organisation = C's ORG-000103), SN01 author = the B account**
-
-| Surface / probe | anon | B | C | D |
-| --- | --- | --- | --- | --- |
-| `/id/<SN>` landing | 401 ✓ (not searchable) | 200 ✓ (SN01 owner) | 200 ✓ (project organisation) | 200 ✓ |
-| `/api/search/handle?id=<SN>` | 401 ✓ | 200, no error, block present ✓ (owner full access) | 200, no error, block absent ✓ (known #244 state) | 200 + block ✓ (control) |
-| `/api/search/query?...ident=<SN>` | `numFound: 0` ✓ (not searchable; not a visibility verdict) | `numFound: 0` ✓ | `numFound: 0` ✓ | `numFound: 0` ✓ |
-| OAI `GetRecord` `<SN>` | 200 body, whole record `HTTP/1.1 403 Forbidden` ✓ | 200 body, served, block masked ✓ | 200 body, served, block masked ✓ | 200 body, served, block present ✓ |
-
-Notes: D21 is closed because B and C receive the record body with no `historie` error; the block absence for C is the pre-existing #244 state, not a #1151 regression. The C organisation arms fail because the handle document omits `samostatny_nalez_projekt` and `samostatny_nalez_predano_organizace`; the B owner arm works because the SN01 author is present. The `predano_organizace` arm was not isolated with a live candidate (no checked SN with `predano = ORG-000103`); the same missing-field path applies. The protected values (cadastre, localization, geometry) were not copied into this report; candidates are re-derived by recipe 13.
-
-### Known defects
-
-- **permissions-D20 — fixed.** The prior verification recorded that anonymous, B and C clients received `samostatny_nalez_chranene_udaje` for every `stav=4` SN regardless of `pristupnost`, because `isAllowed` returned `true` on `stav == 4` before comparing `pristupnost`. `e73b5c17` removed that early return. This run verified the fix on a non-entitled `pristupnost=D`, `stav=4` SN: anonymous, B and C receive no block on `/api/search/query`, `/api/search/handle` and `/api/search/id`; D receives it; the `pristupnost=A` positive control still serves its block; OAI masks the block for anonymous/B/C and serves it to D.
-- **permissions-D21 — fixed.** The prior verification recorded that `/api/search/handle` returned HTTP 200 with `{"error":"… historie … not found"}` for a restricted SN outside `stav=4`, because `isAllowed` read `historie`, which the search projection omitted. `7f97f99e` added `historie:[json]` to `getSearchFields`. This run verified the fix on a `pristupnost=D`, `stav=1` SN: the B owner and the C own-project session both receive the landing page and the handle body with no error; the B owner receives the protected block.
-- **No open #1151 defect.** D20 and D21 are fixed. The C own-organisation protected-element gap is pre-existing and tracked in [#244](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/244) (`Pro archeologa umožnit zobrazení chráněných údajů u záznamů vlastní organizace`); see the separated pre-existing observations below. It is not attributed to #1151 and does not block this acceptance.
-
-### Corrections made during this run
-
-- The prior verification recorded D20 and D21 as open; both are fixed by the deployed backend (`e73b5c17` removes the `stav=4` early grant, `7f97f99e` adds `historie` to the projection). The prior test-build row named `v4.1.0-7-geafb47ea`; this run's bundle embeds `v4.1.0-11-g880f1c3e`, and the backend behaviour confirms both fixes.
-- The prior framing "OAI masks, the searcher diverges" is refined: OAI masks by its published element table; the searcher grants the block to entitled users. The C own-organisation arm is the pre-existing #244 scope, not a defect of #1151.
-- `historie:[json]` was added to the searcher projection; `historie` was already served anonymously by OAI, so this is not a new disclosure class. The prior "latent code observation" about the omitted `historie` field is superseded.
+- **permissions-D23 — High, not examined on staging.** The private report raised protected-text matches beyond a public session's entitlement. The current source adds conditional escaping while retaining query syntax from caller input. A complete field restriction is unverified. [Query construction](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L270)
+- **permissions-D24 — High, not examined on staging.** The prior report raised ineffective organization scoping in full-text search. The source now uses entity-specific exact-match organization fields. The same-organization and different-organization outcomes remain unverified. [Organization mapping](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L262)
+- **permissions-D25 — Medium, not examined on staging.** The prior report raised a missing organization value in the Full/Medium image decision. The source now projects entity-specific organization fields. The public file passed its baseline check, and the documented same-organization exception still needs a signed-in verification. [File lookup projection](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L935)
+- **permissions-D01 through permissions-D22 — not examined in this pass.** The registry below retains each last examined disposition. D22 covers the separate `samostatny_nalez` handle masking path.
 
 ### Maintainer-assisted and unverified
 
-- Production was not probed; the production state of D20 and D21 (and of the #244 gap) is not inferred from the test instance.
-- The `predano_organizace` arm was not isolated with a live candidate; the project-organisation arm is verified, and the same missing-field path affects `predano`.
-- D01–D19 were not re-examined.
+- Repeat the organization comparison with a working staging session and fresh synthetic fixtures with known access and ownership. Capture primary evidence for the record's organization, the role, and the asset response without recording protected content.
+- Confirm the deployed search and image backend revision before attributing behaviour to the changes. Production was not probed.
+
+### Corrections made during this run
+
+- Initial sign-in attempts used the direct servlet path. The Angular client's `/api/user/login` path produced the same server-side error for all three accounts. The maintainer reported the test AMČR outage.
 
 ## Findings registry
+
+Historical dispositions for D01 through D22.
 
 | ID | Severity | Surface | Status | One-line summary |
 | --- | --- | --- | --- | --- |
@@ -293,7 +288,7 @@ Notes: D21 is closed because B and C receive the record body with no `historie` 
 | D21 | High | search/handle (SN, `stav≠4`) | **fixed** | `isAllowed` read `historie`, which the search projection omitted; `7f97f99e` added `historie:[json]`. Verified: B owner and C own-project handle bodies return without the `historie` error |
 | D22 | — (pre-existing) | search/handle (SN, `stav≠4`, C organisation arms) | pre-existing — tracked in [#244](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/244) | the handle document omits `samostatny_nalez_projekt` and `samostatny_nalez_predano_organizace`; `optString` returns `""` so the `projektId == null` fallback never runs and the C organisation/`predano` arms do not grant the protected block; this predates #1151 and is not a regression |
 
-D20 and D21 are fixed on the test instance. D22 is the pre-existing #244 state, not a #1151 regression. The earlier production role-gated checks remain maintainer-assisted and were not re-probed in this run; D01–D19 were not re-examined on 2026-10-23.
+This registry retains the last examined result for each earlier defect. See the current verification for the scope of the latest pass.
 
 ## Pre-existing observations
 
