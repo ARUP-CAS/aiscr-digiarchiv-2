@@ -82,7 +82,8 @@ export class FeedbackDialogComponent implements OnInit {
   verify(token: string) {
     this.service.verifyRecaptcha(token).subscribe((res: any) => {
       // console.log(res);
-      if (res.tokenProperties?.valid && res.riskAnalysis?.score > this.config.reCaptchaScore) {
+      // if (res.tokenProperties?.valid && res.riskAnalysis?.score > this.config.reCaptchaScore) {
+      if (res.valid) {
         this.reCaptchaValid = true;
       } else {
         setTimeout(() => {

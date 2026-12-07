@@ -1,6 +1,5 @@
 package cz.inovatika.arup.digiarchiv.web4;
 
-import static cz.inovatika.arup.digiarchiv.web4.HandleServlet.LOGGER;
 import java.io.IOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -54,9 +53,9 @@ public class FeedbackServlet extends HttpServlet {
         if (canSend(request, response)) {
           String systemMail = Options.getInstance().getJSONObject("mail").getString("destMail");
           String senderMail = LoginServlet.user(request).optString("email", js.getString("mail"));
-          sendMail(js.getString("name"), systemMail, js.getString("text"), js.getString("ident_cely"), senderMail).toString();
+          response.getWriter().println(sendMail(js.getString("name"), senderMail, js.getString("text"), js.getString("ident_cely"), systemMail).toString());
           if (LoginServlet.isLogged(request)) {
-            response.getWriter().println(sendMail(js.getString("name"), senderMail, js.getString("text"), js.getString("ident_cely"), systemMail).toString());
+            sendMail(js.getString("name"), systemMail, js.getString("text"), js.getString("ident_cely"), senderMail).toString();
           } else {
             response.getWriter().println("{\"hasError\": false}");
           }
@@ -75,8 +74,14 @@ public class FeedbackServlet extends HttpServlet {
                 .uri(new URI(url))
                 .build();
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        req.getSession().setAttribute("reCaptcha", new JSONObject(response.body()));
-        return response.body();
+        JSONObject reCaptcha = new JSONObject(response.body());
+        req.getSession().setAttribute("reCaptcha", reCaptcha);
+        
+        return new JSONObject().put("valid",  
+              reCaptcha.has("tokenProperties") &&
+              reCaptcha.getJSONObject("tokenProperties").optBoolean("valid") &&
+              reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optInt("reCaptchaScore", 0))
+                .toString();
     }
 
     private boolean canSend(HttpServletRequest request, HttpServletResponse response) {
@@ -121,6 +126,7 @@ public class FeedbackServlet extends HttpServlet {
 
             email.addTo(toMail);
             email.setFrom(fromMail, fromName);
+            email.addReplyTo(fromMail);
             email.setSubject(mail.getString("subject") + ident_cely);
             email.setMsg("Komentář k záznamu https://digiarchiv.aiscr.cz/id/" + ident_cely + ":\n\n" + text);
             email.send();
