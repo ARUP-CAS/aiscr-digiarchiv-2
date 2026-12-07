@@ -50,6 +50,8 @@ export class FeedbackDialogComponent implements OnInit {
   reCaptchaValid = false;
   reCaptchaMsg = '';
 
+  shouldVerify = true;
+
   constructor(
     public dialogRef: MatDialogRef<FeedbackDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: string,
@@ -68,30 +70,37 @@ export class FeedbackDialogComponent implements OnInit {
     }
   }
 
+  ngOnDestroy() {
+    this.shouldVerify = false;
+  }
+
   public executeRecaptchaV3() {
-    this.recaptchaV3Service.execute('myAction').subscribe(
-      (token: any) => {
-        this.verify(token);
-      },
-      (error: any) => {
-        console.log(`Recaptcha v3 error:`, error);
-      }
-    );
+      this.recaptchaV3Service.execute('myAction').subscribe(
+        (token: any) => {
+          this.verify(token);
+        },
+        (error: any) => {
+          console.log(`Recaptcha v3 error:`, error);
+        }
+      );
   }
 
   verify(token: string) {
-    this.service.verifyRecaptcha(token).subscribe((res: any) => {
-      // console.log(res);
-      // if (res.tokenProperties?.valid && res.riskAnalysis?.score > this.config.reCaptchaScore) {
-      if (res.valid) {
-        this.reCaptchaValid = true;
-      } else {
-        setTimeout(() => {
-          this.executeRecaptchaV3(  );
-        }, 2000)
-      }
+    if (this.shouldVerify) {
+      this.service.verifyRecaptcha(token).subscribe((res: any) => {
+        // console.log(res);
+        // if (res.tokenProperties?.valid && res.riskAnalysis?.score > this.config.reCaptchaScore) {
+        if (res.valid) {
+          this.reCaptchaValid = true;
+        } else {
+          setTimeout(() => {
+            this.executeRecaptchaV3();
+          }, 2000)
+        }
 
-    });
+      });
+
+    }
   }
 
   ngAfterViewInit() {
