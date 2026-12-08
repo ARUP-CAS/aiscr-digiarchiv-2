@@ -1,67 +1,66 @@
-# Feedback mail delivery — testing scenario
+# Feedback mail delivery - testing scenario
 
 **Key:** feedback-mail (feature)
 
-**Scope:** Record feedback, recipient and reply address, reCAPTCHA, and errors in [ARUP-CAS/aiscr-digiarchiv-2#1169](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1169). Organization search and file access are covered in [Permission model](permissions.md).
+**Scope:** Record feedback, recipient and reply address, submission status, reCAPTCHA, and errors in [ARUP-CAS/aiscr-digiarchiv-2#1169](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1169). Organization search and file access are covered in [Permission model](permissions.md).
 
 ## Durable knowledge
 
 ### Environments and endpoints
 
-- [Digiarchiv staging](https://digiarchiv-test.aiscr.cz/) serves the record page and feedback dialog. Angular calls `/api/feedback`, which reaches `FeedbackServlet`. The direct servlet route `/feedback` is also available on staging.
+- [Digiarchiv staging](https://digiarchiv-test.aiscr.cz/) serves the record page and feedback dialog. Angular calls `/api/feedback`, which reaches `FeedbackServlet`. The servlet is also available on staging as `/feedback`.
 - The Angular bundle embeds a frontend revision. Confirm the servlet revision from the deployed backend artifact or release manifest when the two can be built separately.
 - Staging can deliver to real addresses. Use confirmed SMTP capture or test inboxes controlled by the maintainer for delivery checks. Retain recipient roles and outcomes without addresses, message bodies, or headers that expose personal data.
 
 ### Architecture and expected behaviour
 
-- A signed-out visitor can enter a name, email and message. A successful submission should deliver one message to the configured AMČR inbox, with the supplied address used only for replies. A signed-in user can additionally receive a copy at the email in their AMČR account. [Issue agreement](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1169#issuecomment-7383123666)
-- The Angular dialog obtains a reCAPTCHA assessment. The servlet should require a successful assessment before mail delivery and return a generic failure when mail cannot be sent. Assessment requests should be validated and bounded on the server. [Feedback dialog](../../../web/src/main/ng/src/app/components/feedback-dialog/feedback-dialog.component.ts) · [Servlet](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/FeedbackServlet.java)
-- `43c66d45` adds the session assessment check, an interval between sends and generic errors from the mail helper. `9bacc67e` restricts the servlet to POST. `7e0f9981` attempts the signed-in copy rule and obtains the recipient address from the user session when present.
+- A signed-out visitor can enter a name, email and message. A successful submission delivers one message to the configured AMČR inbox. The visitor's address is used for replies only. A signed-in user can additionally receive a copy at the email in their AMČR account. [Issue agreement](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1169#issuecomment-7383123666)
+- The submit response must be one JSON object. The Angular dialog displays the success message and closes after a successful result. A failed send should display a generic error. [HTTP client](../../../web/src/main/ng/src/app/app.service.ts#L246) · [Feedback dialog](../../../web/src/main/ng/src/app/components/feedback-dialog/feedback-dialog.component.ts#L111)
+- A successful reCAPTCHA assessment must precede mail delivery. Assessment requests should be validated and bounded on the server. `43c66d45` adds the session assessment check, an interval between sends and generic errors from the mail helper. `9bacc67e` rejects GET. `a44cd779` changes the recipient order, adds `Reply-To`, and returns a validity flag to the dialog for an assessment. [Servlet](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/FeedbackServlet.java)
 
 ### Discovery recipes
 
-1. Find any public `dokument` on staging with ordinary search and open its feedback action. Confirm that the backend build under test includes the intended changes before checking acceptance.
-2. With SMTP capture or controlled test inboxes, use the normal dialog once signed out and once with a disposable signed-in account. Complete the CAPTCHA through the dialog. For each submission, record whether the AMČR inbox and the account inbox received it and whether the reply address matches the issue agreement.
-3. Use a test mail transport or deployment logs to confirm generic user-facing failure and zero delivery when the CAPTCHA or transport fails. Compare the user-visible result to the captured outcome.
+1. Find any public `dokument` on staging with ordinary search and open its feedback action. Record the deployed frontend revision and confirm the intended backend changes when a deployment record is available.
+2. With SMTP capture or controlled test inboxes, use the normal dialog once signed out and once with a disposable signed-in account. Complete the CAPTCHA through the dialog. Record delivery to AMČR, whether an account copy was sent, and whether Reply-To matches the issue agreement.
+3. For each submission, record whether the success message appears and the dialog closes. Use the browser's Network panel to check that the submit response parses as a single JSON object. Retain the parse result without saving submitted data.
+4. Use a controlled mail transport or redacted deployment logs to confirm generic user-facing failure and zero delivery when the CAPTCHA or primary mail transport fails.
 
 ### Verification commands
 
-```powershell
+~~~powershell
 curl.exe -s -o NUL -w '%{http_code}\n' https://digiarchiv-test.aiscr.cz/api/feedback
-```
+~~~
 
 Expect `405` with GET. This control performs no submission. Allow at least one second between read-only staging requests. Mail and assessment checks use the normal dialog and require a controlled transport.
 
-## Current verification (2026-12-04, `digiarchiv-test.aiscr.cz`)
+## Current verification (2026-12-08, `digiarchiv-test.aiscr.cz`)
 
-The frontend bundle `main-HXZEFTAG.js` embeds `v4.1.0-33-g43c66d45-dirty`. GET behaviour matches the later `9bacc67e` change. The precise deployed servlet revision, including whether it carries `7e0f9981`, was not established.
+The frontend bundle `main-QOV6LPA6.js` embeds `v4.1.0-41-gc2c637fd-dirty`. Its Git base includes the December 7 recipient-routing change. The deployed backend revision remains unverified.
 
 ### Verified behaviour matrix
 
 | Capability | Expected | Result |
 | --- | --- | --- |
-| GET on the feedback servlet | Return `405` | Verified in-session on both `/api/feedback` and `/feedback`. |
-| Signed-out delivery | One message to AMČR. The address on the form is reply information only. | **Failed.** The maintainer submitted the form signed out on staging and confirmed delivery to the address entered in the form only. The AMČR inbox received no message. |
-| Signed-in delivery | AMČR receives feedback and the account email receives the copy | Not examined. The normal staging login returned a server-side error for all three supplied test accounts. The maintainer reported that test AMČR was down. |
-| CAPTCHA and generic failure | Successful assessment required for delivery. Mail errors use a generic response. | Source reviewed. Delivery after CAPTCHA failure, assessment request validation, and mail-failure handling were not examined live. |
+| GET on the feedback servlet | Return `405` | Both `/api/feedback` and `/feedback` returned `405` in-session. |
+| Signed-out delivery | One message to AMČR. The address on the form is reply information only. | The maintainer confirmed the expected inbox outcome and Reply-To in a normal staging submission. |
+| Signed-in delivery and confirmation | AMČR receives feedback, the account email receives the copy, and the dialog confirms success and closes | The maintainer confirmed normal delivery, Reply-To and the successful dialog flow on staging. |
+| Signed-out confirmation | The dialog confirms a successful send and closes | **Failed in the maintainer's staging test.** The dialog remained open without a success message. The checked-in servlet emits two JSON objects for a signed-out request. A local parser check using the response shapes from the source rejected the signed-out body and accepted the signed-in body. |
+| CAPTCHA and mail failure | Require a valid assessment and report a primary mail failure generically | Source reviewed. Effective assessment limits, rejection of invalid assessments and a controlled primary delivery failure were not examined on staging. |
 
-### Known defects
+### Known defects and dispositions
 
-- **feedback-mail-D01 — Medium, still present on staging.** Signed-out feedback went to the submitted address and did not reach AMČR in the maintainer's check. In the reviewed `dev` source, the first send has the routing reversed and the send to AMČR sits inside the signed-in branch. The mail helper also lacks a `Reply-To` header. The signed-in copy still needs verification with a validated account email, including the case where the session has no email. [Routing and mail headers](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/FeedbackServlet.java#L54)
-- **feedback-mail-D02 — Medium, not examined on staging.** The prior report raised unrestricted reCAPTCHA assessment requests. The reviewed servlet still forwards assessment data and returns the upstream response directly. Validation and effective deployment limits are unverified. [Assessment handling](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/FeedbackServlet.java#L68)
-- **feedback-mail-D03 — Low, not examined on staging.** The prior report noted that mail failures exposed exception details. The reviewed helper now logs the exception and returns a generic error. The public response and visibility of the failed delivery still require a test in a controlled mail environment. [Mail error handling](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/FeedbackServlet.java#L126)
+- **feedback-mail-D01 — Medium, changed.** The maintainer reports that normal delivery and Reply-To now match the agreement. The source sends to AMČR first and places the account copy in the signed-in branch. A signed-in session with no email can still fall back to the form address for the copy. The mail helper sets both From and Reply-To from the visitor address for signed-out feedback. The fallback and strict header rule were not independently checked on staging. [Recipient selection](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/FeedbackServlet.java#L53) · [Mail headers](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/FeedbackServlet.java#L127)
+- **feedback-mail-D02 — Medium, not examined on staging.** The assessment response in source is pared down to `valid`. The servlet still forwards assessment data from the request before the send-specific interval applies. Input validation and effective stage limits remain unverified. [Assessment handling](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/FeedbackServlet.java#L67)
+- **feedback-mail-D03 — Low, not examined on staging.** The send helper logs failures and returns a generic error in source. A primary mail failure and its user-visible result still need a controlled test. [Mail error handling](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/FeedbackServlet.java#L133)
+- **feedback-mail-D04 — Low, open.** The servlet writes the AMČR send result and then appends another JSON object for anonymous users. Angular cannot parse that body and the success callback containing the confirmation and close action never runs. The local parser check also rejected the two-object body when the first object represented a mail failure. The maintainer observed the missing success message and open dialog after successful delivery on staging. [Servlet response](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/FeedbackServlet.java#L53) · [Dialog callback](../../../web/src/main/ng/src/app/components/feedback-dialog/feedback-dialog.component.ts#L116)
 
 ### Maintainer-assisted and unverified
 
-- Recheck recipient routing with a controlled mail transport once staging serves the candidate backend. Use working test AMČR authentication for the signed-in case and confirm the AMČR inbox, account copy, and reply address separately.
-- Confirm the assessment validation and mail error behaviour with a test transport or redacted server evidence. Production was not probed.
-
-### Corrections made during this run
-
-- The frontend revision initially suggested staging might precede `9bacc67e`. Both feedback GET routes returned `405`, matching the later servlet change. The frontend revision cannot date the mail routing. The maintainer's signed-out submission independently confirmed the recipient defect.
-- The initial sign-in attempts used the direct servlet path. The Angular client's `/api/user/login` path returned the same server-side login error for all three accounts. The maintainer identified the test AMČR outage.
+- Use controlled inboxes or SMTP capture to test a signed-in account without an email address, confirm no copy is sent, and inspect From and Reply-To for a signed-out message.
+- Confirm the deployed assessment validation and limits and the user-visible error for a primary SMTP failure using a controlled transport or redacted staging logs.
 
 ## Verification log
 
 | Date | Instance / build verified | What changed |
 | --- | --- | --- |
+| 2026-12-04 | Staging frontend `v4.1.0-33-g43c66d45-dirty` | The maintainer observed signed-out delivery only to the form address. Both GET routes returned `405`. Test AMČR downtime blocked the signed-in case. |
