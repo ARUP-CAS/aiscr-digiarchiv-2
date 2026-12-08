@@ -53,12 +53,11 @@ public class FeedbackServlet extends HttpServlet {
         if (canSend(request, response)) {
           String systemMail = Options.getInstance().getJSONObject("mail").getString("destMail");
           String senderMail = LoginServlet.user(request).optString("email", js.getString("mail"));
-          response.getWriter().println(sendMail(js.getString("name"), senderMail, js.getString("text"), js.getString("ident_cely"), systemMail).toString());
+          JSONObject r = sendMail(js.getString("name"), senderMail, js.getString("text"), js.getString("ident_cely"), systemMail);
           if (LoginServlet.isLogged(request)) {
             sendMail(js.getString("name"), systemMail, js.getString("text"), js.getString("ident_cely"), senderMail).toString();
-          } else {
-            response.getWriter().println("{\"hasError\": false}");
           }
+          response.getWriter().println(r.toString());
           
           AppState.writeFeedbackIP(request.getRemoteAddr());
         }
@@ -128,7 +127,7 @@ public class FeedbackServlet extends HttpServlet {
             email.setFrom(fromMail, fromName);
             email.addReplyTo(fromMail);
             email.setSubject(mail.getString("subject") + ident_cely);
-            email.setMsg("Komentář k záznamu https://digiarchiv.aiscr.cz/id/" + ident_cely + ":\n\n" + text);
+            email.setMsg("Komentář k záznamu " + Options.getInstance().getClientConf().getString("serverUrl") + "id/" + ident_cely + ":\n\n" + text);
             email.send();
             ret.put("hasError", false);
         } catch (Exception ex) {
