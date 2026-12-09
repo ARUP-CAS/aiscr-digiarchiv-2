@@ -22,6 +22,6 @@
   </div>
 </div>
 <div mat-dialog-actions>
-  <button matButton="filled" [disabled]="(uname.errors || email.errors || !reCaptchaValid)" (click)="sendFeedback()">{{ 'dialog.button.send' | translate }}</button>
+  <button matButton="filled" [disabled]="(uname.errors || email.errors || submitting())" (click)="sendFeedback()">{{ 'dialog.button.send' | translate }}</button>
   <button mat-button mat-dialog-close cdkFocusInitial>{{ 'dialog.button.close' | translate }}</button>
 </div>

@@ -1,6 +1,5 @@
 
-import { HttpClient } from '@angular/common/http';
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
@@ -11,9 +10,9 @@ import { AppConfiguration } from '../../app-configuration';
 import { AppService } from '../../app.service';
 import { AppState } from '../../app.state';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { RECAPTCHA_SETTINGS, RecaptchaFormsModule, RecaptchaModule, RecaptchaSettings, RecaptchaV3Module, ReCaptchaV3Service } from "ng-recaptcha-2";
+import { ReCaptchaV3Service } from 'ng-recaptcha-2';
 import { MatInputModule } from '@angular/material/input';
-import { environment } from '../../../environments/environment';
+import { firstValueFrom, timeout } from 'rxjs';
 
 @Component({
   imports: [
@@ -24,33 +23,21 @@ import { environment } from '../../../environments/environment';
     MatInputModule,
     MatIconModule,
     MatButtonModule,
-    MatTooltipModule,
-    RecaptchaModule,
-    RecaptchaFormsModule,
-    RecaptchaV3Module
+    MatTooltipModule
   ],
   selector: 'app-feedback-dialog',
   templateUrl: './feedback-dialog.component.html',
   styleUrls: ['./feedback-dialog.component.scss'],
-  providers: [
-    {
-      provide: RECAPTCHA_SETTINGS,
-      useValue: {
-        siteKey: environment.recaptcha.siteKey
-      } as RecaptchaSettings
-    }
-  ]
 })
-export class FeedbackDialogComponent implements OnInit {
+export class FeedbackDialogComponent implements OnInit, OnDestroy {
 
   name: string;
   mail: string;
   text: string;
   ident_cely: string;
-  reCaptchaValid = false;
-  reCaptchaMsg = '';
+  readonly submitting = signal(false);
 
-  shouldVerify = true;
+  private destroyed = false;
 
   constructor(
     public dialogRef: MatDialogRef<FeedbackDialogComponent>,
@@ -58,7 +45,6 @@ export class FeedbackDialogComponent implements OnInit {
     private state: AppState,
     public config: AppConfiguration,
     private service: AppService,
-    private http: HttpClient,
     private recaptchaV3Service: ReCaptchaV3Service
   ) { }
 
@@ -70,57 +56,41 @@ export class FeedbackDialogComponent implements OnInit {
     }
   }
 
-  ngOnDestroy() {
-    this.shouldVerify = false;
+  ngOnDestroy(): void {
+    this.destroyed = true;
   }
 
-  public executeRecaptchaV3() {
-      this.recaptchaV3Service.execute('myAction').subscribe(
-        (token: any) => {
-          this.verify(token);
-        },
-        (error: any) => {
-          console.log(`Recaptcha v3 error:`, error);
-        }
-      );
-  }
+  async sendFeedback(): Promise<void> {
+    if (this.submitting() || this.destroyed) return;
+    this.submitting.set(true);
 
-  verify(token: string) {
-    if (this.shouldVerify) {
-      this.service.verifyRecaptcha(token).subscribe((res: any) => {
-        // console.log(res);
-        // if (res.tokenProperties?.valid && res.riskAnalysis?.score > this.config.reCaptchaScore) {
-        if (res.valid) {
-          this.reCaptchaValid = true;
-        } else {
-          setTimeout(() => {
-            this.executeRecaptchaV3();
-          }, 2000)
-        }
+    try {
+      const token = await firstValueFrom(this.recaptchaV3Service.execute('myAction').pipe(timeout(15000)));
+      if (this.destroyed) return;
+      if (!token) throw new Error('reCAPTCHA returned no token');
 
-      });
+      const verification = await firstValueFrom(this.service.verifyRecaptcha(token)) as { valid: boolean };
+      if (this.destroyed) return;
+      if (!verification.valid) {
+        alert(this.service.getTranslation('dialog.alert.feedback_failed'));
+        return;
+      }
 
-    }
-  }
-
-  ngAfterViewInit() {
-    // this.captchaRef.execute();
-    this.executeRecaptchaV3();
-  }
-
-  sendFeedback() {
-    // this.service.verifyRecaptcha(this.reCaptchaMsg).subscribe((res: any)=>{
-    //   console.log(res);
-    // });
-
-    this.service.feedback(this.name, this.mail, this.text, this.ident_cely).subscribe((res: any) => {
+      const res = await firstValueFrom(this.service.feedback(this.name, this.mail, this.text, this.ident_cely)) as { hasError: boolean; error?: string };
+      if (this.destroyed) return;
       if (res.hasError) {
-        alert(this.service.getTranslation('dialog.alert.feedback_failed') + ": " + res.error);
+        alert(this.service.getTranslation('dialog.alert.feedback_failed') + ': ' + res.error);
       } else {
         alert(this.service.getTranslation('dialog.alert.feedback_success'));
         this.dialogRef.close();
       }
-    });
+    } catch (err) {
+      if (!this.destroyed) {
+        alert(this.service.getTranslation('dialog.alert.feedback_failed') + ': ' + err);
+      }
+    } finally {
+      this.submitting.set(false);
+    }
   }
 
   hasError() {

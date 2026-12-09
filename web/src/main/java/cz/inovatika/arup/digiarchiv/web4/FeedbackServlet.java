@@ -76,11 +76,13 @@ public class FeedbackServlet extends HttpServlet {
         JSONObject reCaptcha = new JSONObject(response.body());
         req.getSession().setAttribute("reCaptcha", reCaptcha);
         
-        return new JSONObject().put("valid",  
-              reCaptcha.has("tokenProperties") &&
+        boolean valid = reCaptcha.has("tokenProperties") &&
               reCaptcha.getJSONObject("tokenProperties").optBoolean("valid") &&
-              reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optInt("reCaptchaScore", 0))
-                .toString();
+              reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optInt("reCaptchaScore", 0);
+        if (!valid) {
+          LOGGER.log(Level.WARNING, "reCaptcha invalid: ", reCaptcha);
+        }
+        return new JSONObject().put("valid",  valid).toString();
     }
 
     private boolean canSend(HttpServletRequest request, HttpServletResponse response) {
