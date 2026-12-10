@@ -103,7 +103,25 @@ public class FeedbackServlet extends HttpServlet {
   private boolean canSend(HttpServletRequest request, HttpServletResponse response) {
 
     try {
-      //Logger.getLogger(HandleServlet.class.getName()).log(Level.INFO, "getFile started");
+      
+        // Allow only with Recaptcha valid
+        
+      if (request.getSession().getAttribute("reCaptcha") != null) {
+        JSONObject reCaptcha = (JSONObject) request.getSession().getAttribute("reCaptcha");
+        boolean valid = reCaptcha.has("tokenProperties")
+            && reCaptcha.getJSONObject("tokenProperties").optBoolean("valid")
+            && reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optInt("reCaptchaScore", 0);
+        if (!valid) {
+          response.setStatus(401); // 401 Unauthorized
+          response.getWriter().print("Unauthorized. Recaptcha invalid");
+          return false;
+        }
+      } else {
+          response.setStatus(412); // 412 Precondition Failed
+          response.getWriter().print("Precondition Failed. Recaptcha needed");
+          return false;
+      }
+      
       // Check if IP call could run by time limits
       String ip = request.getRemoteAddr();
       long retryTime = AppState.canFeedbackInterval(ip);
