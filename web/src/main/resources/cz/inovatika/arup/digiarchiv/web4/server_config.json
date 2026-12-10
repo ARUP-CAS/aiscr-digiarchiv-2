@@ -804,5 +804,6 @@
       "P": "projekt",
       "N": "samostatny_nalez"
     }
-  }
+  }, 
+  "langs": ["cs", "en"]
 }

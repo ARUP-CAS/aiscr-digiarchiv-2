@@ -141,6 +141,10 @@ public class I18n {
   }
 
   public JSONObject getLocale(String locale) throws Exception {
+    if (!Options.getInstance().getJSONArray("langs").toList().contains(locale)) {
+      return new JSONObject();
+    }
+    
     if (!locales.containsKey(locale)) {
       load(locale);
     }
@@ -150,7 +154,7 @@ public class I18n {
   public static String translate(String key, String locale) {
     try {
       String lang = locale != null ? locale : "cs";
-      return getInstance().getLocale(lang).optString(key, key);
+      return getInstance().getLocale(lang).optString(key, key); 
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "Error translating", ex);
       return key;
