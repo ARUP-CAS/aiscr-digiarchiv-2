@@ -118,7 +118,8 @@ public class FeedbackServlet extends HttpServlet {
         }
       } else {
           response.setStatus(412); // 412 Precondition Failed
-          response.getWriter().print("Precondition Failed. Recaptcha needed");
+          JSONObject ret = new JSONObject().put("hasError", true).put("error", "Precondition Failed. Recaptcha needed");
+          response.getWriter().print(ret.toString());
           return false;
       }
       
