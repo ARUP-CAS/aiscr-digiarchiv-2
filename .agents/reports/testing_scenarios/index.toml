@@ -124,8 +124,8 @@ last_verified = "2026-11-15"
 key = "feedback-mail"
 kind = "feature"
 title = "Feedback mail delivery"
-features = ["feedback mail", "recipient selection", "reCAPTCHA validation", "submission confirmation"]
+features = ["feedback mail", "recipient selection", "reCAPTCHA validation", "submission confirmation", "send interval", "locale request hardening"]
 entities = []
-surfaces = ["record feedback dialog", "feedback servlet (/api/feedback)", "SMTP delivery"]
+surfaces = ["record feedback dialog", "feedback servlet (/api/feedback)", "reCAPTCHA assessment (/api/feedback?verify=true)", "SMTP delivery", "client config (/api/config)", "locale API (/api/assets/i18n/<lang>.json)"]
 issues = ["ARUP-CAS/aiscr-digiarchiv-2#1169"]
-last_verified = "2026-12-08"
+last_verified = "2026-12-11"
