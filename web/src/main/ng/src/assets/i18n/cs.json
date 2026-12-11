@@ -649,7 +649,8 @@
       "document_404": "Záznam se nepodařilo najít.",
       "document_410": "Záznam byl odstraněn.",
       "document_401": "Záznam existuje, ale není dostupný bez přihlášení.",
-      "document_403": "Pro zobrazení záznamu nemáte dostatečná oprávnění."
+      "document_403": "Pro zobrazení záznamu nemáte dostatečná oprávnění.",
+      "recaptchaTokenError": "Chyba pri ziskani tokenu od reCaptcha"
     },
     "license": {
       "cc_by_nc": "Creative Commons Uveďte původ-Neužívejte komerčně 4.0 Mezinárodní (CC BY-NC 4.0)",

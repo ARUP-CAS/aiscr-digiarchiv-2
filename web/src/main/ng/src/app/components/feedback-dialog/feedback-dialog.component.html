@@ -3,14 +3,16 @@
   <div class="app-fxLayout app-column app-gap-4">
     <mat-form-field appearance="outline">
       <mat-label>{{ 'dialog.desc.name' | translate }}</mat-label>
-      <input type="text" name="name" id="name"  matInput [placeholder]="'dialog.input.name' | translate" [(ngModel)]="name"  required #uname="ngModel">
+      <input type="text" name="name" id="name"  matInput [placeholder]="'dialog.input.name' | translate" [(ngModel)]="name"  required #uname="ngModel"
+       [readonly]="state.logged">
       <mat-error>
         {{ 'dialog.alert.nameRequired' | translate }}!
       </mat-error>
     </mat-form-field>
     <mat-form-field appearance="outline">
       <mat-label>{{ 'Email' | translate }}</mat-label>
-      <input type="email" name="mail" id="mail" matInput [placeholder]="'emailPlaceholder' | translate" [(ngModel)]="mail" email required #email="ngModel">
+      <input type="email" name="mail" id="mail" matInput [placeholder]="'emailPlaceholder' | translate" [(ngModel)]="mail" email required #email="ngModel"
+       [readonly]="state.logged">
       <mat-error>
         {{ 'dialog.alert.emailInvalid' | translate }}!
       </mat-error>
@@ -21,8 +23,13 @@
     </mat-form-field>
   </div>
 </div>
+@if (recaptchaTokenError()) {
+<mat-error>
+  {{ 'dialog.alert.recaptchaTokenError' | translate }}
+</mat-error>
+}
 <div mat-dialog-actions>
-  <button matButton="filled" [disabled]="(uname.errors || email.errors || !canSend())" 
-  (click)="sendFeedback()">{{ captchaToken() ? ('dialog.button.send' | translate) : 'Verifying...' }}</button>
+  <button matButton="filled" [disabled]="(sending() || uname.errors || email.errors || !canSend())" 
+  (click)="sendFeedback()">{{ 'dialog.button.send' | translate }}</button>
   <button mat-button mat-dialog-close cdkFocusInitial>{{ 'dialog.button.close' | translate }}</button>
 </div>

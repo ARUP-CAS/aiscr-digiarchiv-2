@@ -62,6 +62,12 @@ public class FeedbackServlet extends HttpServlet {
       AppState.writeFeedbackIP(request.getRemoteAddr());
     }
   }
+  
+  private boolean isValid(JSONObject reCaptcha)  {
+    return reCaptcha.has("tokenProperties")
+                && reCaptcha.getJSONObject("tokenProperties").optBoolean("valid")
+                && reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optInt("reCaptchaScore", 0);
+  }
 
   private String verify(JSONObject body, HttpServletRequest req) throws URISyntaxException, IOException, InterruptedException {
 
@@ -71,10 +77,7 @@ public class FeedbackServlet extends HttpServlet {
       String actual = body.getJSONObject("event").getString("token");
 
       if (prev.equals(actual)) { // Checking the same token. Validity remains the same
-        boolean valid = reCaptcha.has("tokenProperties")
-                && reCaptcha.getJSONObject("tokenProperties").optBoolean("valid")
-                && reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optInt("reCaptchaScore", 0);
-
+        boolean valid = isValid(reCaptcha);
         return new JSONObject().put("valid", valid).toString();
       }
     } 
@@ -91,9 +94,7 @@ public class FeedbackServlet extends HttpServlet {
     JSONObject reCaptcha = new JSONObject(response.body());
     req.getSession().setAttribute("reCaptcha", reCaptcha);
 
-    boolean valid = reCaptcha.has("tokenProperties")
-            && reCaptcha.getJSONObject("tokenProperties").optBoolean("valid")
-            && reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optInt("reCaptchaScore", 0);
+    boolean valid = isValid(reCaptcha);
     if (!valid) {
       LOGGER.log(Level.WARNING, "reCaptcha invalid: ", reCaptcha);
     }
@@ -108,9 +109,7 @@ public class FeedbackServlet extends HttpServlet {
         
       if (request.getSession().getAttribute("reCaptcha") != null) {
         JSONObject reCaptcha = (JSONObject) request.getSession().getAttribute("reCaptcha");
-        boolean valid = reCaptcha.has("tokenProperties")
-            && reCaptcha.getJSONObject("tokenProperties").optBoolean("valid")
-            && reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optInt("reCaptchaScore", 0);
+        boolean valid = isValid(reCaptcha);
         if (!valid) {
           response.setStatus(401); // 401 Unauthorized
           response.getWriter().print("Unauthorized. Recaptcha invalid");
@@ -136,11 +135,7 @@ public class FeedbackServlet extends HttpServlet {
       LOGGER.log(Level.SEVERE, "", ex);
       return false;
     }
-
-    JSONObject reCaptcha = (JSONObject) request.getSession().getAttribute("reCaptcha");
-    return reCaptcha.has("tokenProperties")
-            && reCaptcha.getJSONObject("tokenProperties").optBoolean("valid")
-            && reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optInt("reCaptchaScore", 0);
+    return true;
   }
 
   private JSONObject sendMail(String fromName, String fromMail, String text, String ident_cely, String toMail) {

@@ -649,7 +649,8 @@
       "document_404": "Record not found.",
       "document_410": "The record has been deleted.",
       "document_401": "The record exists but is not accessible without logging in.",
-      "document_403": "You do not have sufficient permissions to view this record."
+      "document_403": "You do not have sufficient permissions to view this record.",
+      "recaptchaTokenError": "Error getting reCaptcha token."
     },
     "license": {
       "cc_by_nc": "Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)",

@@ -38,11 +38,13 @@ export class FeedbackDialogComponent implements OnInit {
   
   captchaToken = signal<string | null>(null);
   canSend = signal<boolean>(false);
+  recaptchaTokenError = signal<boolean>(false);
+  sending = signal<boolean>(false);
 
   constructor(
     public dialogRef: MatDialogRef<FeedbackDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: string,
-    private state: AppState,
+    public state: AppState,
     public config: AppConfiguration,
     private service: AppService,
     private recaptchaService: RecaptchaService
@@ -65,6 +67,7 @@ export class FeedbackDialogComponent implements OnInit {
         this.recaptchaService.token = token;
       }
       this.captchaToken.set(this.recaptchaService.token);
+      this.recaptchaTokenError.set(!this.captchaToken());
       this.service.verifyRecaptcha(this.captchaToken()).subscribe(res => {
         this.canSend.set(res.valid);
       });
@@ -74,11 +77,16 @@ export class FeedbackDialogComponent implements OnInit {
   }
 
   sendFeedback(): void {
+
+    if (this.sending()) {
+      return;
+    }
     const token = this.captchaToken();
     if (!token) return;
 
-
+    this.sending.set(true);
     this.service.feedback(this.name, this.mail, this.text, this.ident_cely).subscribe(res => {
+      this.sending.set(false);
       if (res.hasError) {
         alert(this.service.getTranslation('dialog.alert.feedback_failed') + ': ' + res.error);
       } else {
