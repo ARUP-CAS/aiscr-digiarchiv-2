@@ -12,6 +12,7 @@ import { AppState } from '../../app.state';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RecaptchaService } from '../../shared/recaptcha.service';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   imports: [
@@ -59,8 +60,9 @@ export class FeedbackDialogComponent implements OnInit {
     this.verifyCaptcha();
   }
 
-  async verifyCaptcha(): Promise<void> {
+  async verifyCaptcha(): Promise<boolean> {
     this.captchaToken.set(null);
+    this.canSend.set(false);
     try {
       const token = await this.recaptchaService.getToken('myAction');
       if (token && token !== this.recaptchaService.token) {
@@ -68,23 +70,29 @@ export class FeedbackDialogComponent implements OnInit {
       }
       this.captchaToken.set(this.recaptchaService.token);
       this.recaptchaTokenError.set(!this.captchaToken());
-      this.service.verifyRecaptcha(this.captchaToken()).subscribe(res => {
-        this.canSend.set(res.valid);
-      });
+      if (!this.captchaToken()) return false;
+
+      const res = await firstValueFrom(this.service.verifyRecaptcha(this.captchaToken()));
+      this.canSend.set(res.valid);
+      return res.valid;
     } catch (error) {
       console.error('reCAPTCHA failed:', error);
+      this.recaptchaTokenError.set(true);
+      return false;
     }
   }
 
-  sendFeedback(): void {
+  async sendFeedback(): Promise<void> {
 
     if (this.sending()) {
       return;
     }
-    const token = this.captchaToken();
-    if (!token) return;
-
     this.sending.set(true);
+    if (!await this.verifyCaptcha()) {
+      this.sending.set(false);
+      return;
+    }
+
     this.service.feedback(this.name, this.mail, this.text, this.ident_cely).subscribe(res => {
       this.sending.set(false);
       if (res.hasError) {
