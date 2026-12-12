@@ -60,24 +60,31 @@ export class FeedbackDialogComponent implements OnInit {
     this.verifyCaptcha();
   }
 
-  async verifyCaptcha(): Promise<boolean> {
+  async verifyCaptcha(): Promise<void> {
     this.captchaToken.set(null);
     this.canSend.set(false);
     try {
       const token = await this.recaptchaService.getToken('myAction');
+      const tokenChanged = token !== this.recaptchaService.token;
       if (token && token !== this.recaptchaService.token) {
         this.recaptchaService.token = token;
       }
       this.captchaToken.set(this.recaptchaService.token);
       this.recaptchaTokenError.set(!this.captchaToken());
-      if (!this.captchaToken()) return false;
-
-      const res = await firstValueFrom(this.service.verifyRecaptcha(this.captchaToken()));
-      this.canSend.set(res.valid);
-      return res.valid;
     } catch (error) {
       console.error('reCAPTCHA failed:', error);
       this.recaptchaTokenError.set(true);
+      //return false;
+    }
+  }
+
+  async resetCaptcha(): Promise<boolean> {
+    try {
+      const token = await this.recaptchaService.reset();
+      console.log(token);
+      return true;
+    } catch (error) {
+      console.error('reCAPTCHA failed:', error);
       return false;
     }
   }
@@ -88,12 +95,9 @@ export class FeedbackDialogComponent implements OnInit {
       return;
     }
     this.sending.set(true);
-    if (!await this.verifyCaptcha()) {
-      this.sending.set(false);
-      return;
-    }
+    await this.verifyCaptcha();
 
-    this.service.feedback(this.name, this.mail, this.text, this.ident_cely).subscribe(res => {
+    this.service.feedback(this.name, this.mail, this.text, this.ident_cely, this.captchaToken()).subscribe(res => {
       this.sending.set(false);
       if (res.hasError) {
         alert(this.service.getTranslation('dialog.alert.feedback_failed') + ': ' + res.error);
@@ -101,6 +105,7 @@ export class FeedbackDialogComponent implements OnInit {
         alert(this.service.getTranslation('dialog.alert.feedback_success'));
         this.dialogRef.close();
       }
+      this.resetCaptcha();
     });
   }
 

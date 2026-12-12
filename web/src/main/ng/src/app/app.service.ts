@@ -502,9 +502,16 @@ export class AppService {
     return this.post(url, body);
   }
 
-  feedback(name: string, mail: string, text: string, ident_cely: string) {
+  feedback(name: string, mail: string, text: string, ident_cely: string, token: string) {
     const url = '/feedback';
-    return this.post(url, { name, mail, text, ident_cely });
+    const body = {
+      captcha: {event: {
+        token: token,
+        siteKey: environment.recaptcha.siteKey,
+      }},
+      name, mail, text, ident_cely
+    }
+    return this.post(url, body);
   }
 
   addFav(identCely: string) {
@@ -766,7 +773,7 @@ export class AppService {
   }
 
   showInMap(result: any, isMapDetail = true, force = false, isChild = false) {
-    console.log(result, isMapDetail, force, isChild)
+    //console.log(result, isMapDetail, force, isChild)
     if ((!force && this.state.isMapaCollapsed) || isMapDetail || isChild) {
       return;
     }

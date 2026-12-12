@@ -40,48 +40,53 @@ public class FeedbackServlet extends HttpServlet {
     response.setContentType("application/json;charset=UTF-8");
     JSONObject js = new JSONObject(IOUtils.toString(request.getInputStream(), "UTF-8"));
 
-    if (Boolean.parseBoolean(request.getParameter("verify"))) {
-      try {
-        response.getWriter().println(verify(js, request));
-      } catch (Exception ex) {
-        LOGGER.log(Level.SEVERE, "", ex);
-        response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Verification failed");
+//    if (Boolean.parseBoolean(request.getParameter("verify"))) {
+//      try {
+//        response.getWriter().println(verify(js, request));
+//      } catch (Exception ex) {
+//        LOGGER.log(Level.SEVERE, "", ex);
+//        response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Verification failed");
+//      }
+//      return;
+//    }
+
+    try {
+      if (canSend(js, request, response)) {
+        String systemMail = Options.getInstance().getJSONObject("mail").getString("destMail");
+        String senderMail = LoginServlet.user(request).optString("email", js.getString("mail"));
+        JSONObject r = sendMail(js.getString("name"), senderMail, js.getString("text"), js.getString("ident_cely"), systemMail);
+        if (LoginServlet.isLogged(request)) {
+          sendMail(js.getString("name"), systemMail, js.getString("text"), js.getString("ident_cely"), senderMail).toString();
+        }
+        response.getWriter().println(r.toString());
+
+        AppState.writeFeedbackIP(request.getRemoteAddr());
       }
-      return;
+    } catch (Exception ex) {
+      LOGGER.log(Level.SEVERE, "", ex);
+      response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Verification failed");
     }
 
-    if (canSend(request, response)) {
-      String systemMail = Options.getInstance().getJSONObject("mail").getString("destMail");
-      String senderMail = LoginServlet.user(request).optString("email", js.getString("mail"));
-      JSONObject r = sendMail(js.getString("name"), senderMail, js.getString("text"), js.getString("ident_cely"), systemMail);
-      if (LoginServlet.isLogged(request)) {
-        sendMail(js.getString("name"), systemMail, js.getString("text"), js.getString("ident_cely"), senderMail).toString();
-      }
-      response.getWriter().println(r.toString());
-
-      AppState.writeFeedbackIP(request.getRemoteAddr());
-    }
   }
-  
-  private boolean isValid(JSONObject reCaptcha)  {
+
+  private boolean isValid(JSONObject reCaptcha) {
     return reCaptcha.has("tokenProperties")
-                && reCaptcha.getJSONObject("tokenProperties").optBoolean("valid")
-                && reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optInt("reCaptchaScore", 0);
+            && reCaptcha.getJSONObject("tokenProperties").optBoolean("valid")
+            && reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optDouble("reCaptchaScore", 0);
   }
 
-  private String verify(JSONObject body, HttpServletRequest req) throws URISyntaxException, IOException, InterruptedException {
+  private boolean verify(JSONObject body) throws URISyntaxException, IOException, InterruptedException {
 
-    if (req.getSession().getAttribute("reCaptcha") != null) {
-      JSONObject reCaptcha = (JSONObject) req.getSession().getAttribute("reCaptcha");
-      String prev = reCaptcha.getJSONObject("event").getString("token");
-      String actual = body.getJSONObject("event").getString("token");
-
-      if (prev.equals(actual)) { // Checking the same token. Validity remains the same
-        boolean valid = isValid(reCaptcha);
-        return new JSONObject().put("valid", valid).toString();
-      }
-    } 
-
+//    if (req.getSession().getAttribute("reCaptcha") != null) {
+//      JSONObject reCaptcha = (JSONObject) req.getSession().getAttribute("reCaptcha");
+//      String prev = reCaptcha.getJSONObject("event").getString("token");
+//      String actual = body.getJSONObject("event").getString("token");
+//
+//      if (prev.equals(actual)) { // Checking the same token. Validity remains the same
+//        boolean valid = isValid(reCaptcha);
+//        return new JSONObject().put("valid", valid).put("res", reCaptcha).toString();
+//      }
+//    } 
     String url = "https://recaptchaenterprise.googleapis.com/v1/projects/"
             + Options.getInstance().getString("reCaptchaProjectId")
             + "/assessments?key=" + Options.getInstance().getString("reCaptchaApiKey");
@@ -92,36 +97,20 @@ public class FeedbackServlet extends HttpServlet {
             .build();
     HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
     JSONObject reCaptcha = new JSONObject(response.body());
-    req.getSession().setAttribute("reCaptcha", reCaptcha);
+    //req.getSession().setAttribute("reCaptcha", reCaptcha);
 
     boolean valid = isValid(reCaptcha);
     if (!valid) {
       LOGGER.log(Level.WARNING, "reCaptcha invalid: ", reCaptcha);
+      return false;
     }
-    return new JSONObject().put("valid", valid).toString();
+    return valid;
   }
 
-  private boolean canSend(HttpServletRequest request, HttpServletResponse response) {
+  private boolean canSend(JSONObject body, HttpServletRequest request, HttpServletResponse response) throws IOException {
 
     try {
-      
-        // Allow only with Recaptcha valid
-        
-      if (request.getSession().getAttribute("reCaptcha") != null) {
-        JSONObject reCaptcha = (JSONObject) request.getSession().getAttribute("reCaptcha");
-        boolean valid = isValid(reCaptcha);
-        if (!valid) {
-          response.setStatus(401); // 401 Unauthorized
-          response.getWriter().print("Unauthorized. Recaptcha invalid");
-          return false;
-        }
-      } else {
-          response.setStatus(412); // 412 Precondition Failed
-          JSONObject ret = new JSONObject().put("hasError", true).put("error", "Precondition Failed. Recaptcha needed");
-          response.getWriter().print(ret.toString());
-          return false;
-      }
-      
+
       // Check if IP call could run by time limits
       String ip = request.getRemoteAddr();
       long retryTime = AppState.canFeedbackInterval(ip);
@@ -131,8 +120,20 @@ public class FeedbackServlet extends HttpServlet {
         response.getWriter().print("Try in " + (int) Math.ceil(retryTime * .001) + " seconds.");
         return false;
       }
+
+      // Allow only with Recaptcha valid
+      boolean valid = verify(body.getJSONObject("captcha"));
+      if (!valid) {
+        response.setStatus(412); // 412 PRECONDITION FAILED
+        response.getWriter().print("reCaptcha invalid");
+        return false;
+        //return new JSONObject().put("valid", valid).put("res", reCaptcha).toString();
+      }
+
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "", ex);
+      response.setStatus(500);
+      response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Verification failed");
       return false;
     }
     return true;
