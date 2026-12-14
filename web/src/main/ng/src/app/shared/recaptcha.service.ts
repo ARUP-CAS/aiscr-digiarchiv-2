@@ -2,9 +2,11 @@ import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 
 declare const grecaptcha: {
-  ready: (cb: () => void) => void;
-  execute: (siteKey: string, options: { action: string }) => Promise<string>;
-  reset: (siteKey: string) => Promise<string>;
+  enterprise: {
+    ready: (cb: () => void) => void;
+    execute: (siteKey: string, options: { action: string }) => Promise<string>;
+    reset: () => Promise<void>;
+  };
 };
 
 @Injectable({ providedIn: 'root' })
@@ -13,12 +15,13 @@ export class RecaptchaService {
 
   public token: string = 'init';
 
+
   getToken(action: string): Promise<string> {
     return new Promise((resolve, reject) => {
       const checkReady = () => {
-        if (typeof grecaptcha !== 'undefined' && grecaptcha.ready) {
-          grecaptcha.ready(() => {
-            grecaptcha
+        if (typeof grecaptcha !== 'undefined' && grecaptcha.enterprise?.ready) {
+          grecaptcha.enterprise.ready(() => {
+            grecaptcha.enterprise
               .execute(this.siteKey, { action })
               .then(resolve)
               .catch(reject);
@@ -32,22 +35,26 @@ export class RecaptchaService {
     });
   }
 
-  reset(): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const checkReady = () => {
-        if (typeof grecaptcha !== 'undefined' && grecaptcha.ready) {
-          grecaptcha.ready(() => {
-            grecaptcha
-              .reset(this.siteKey)
-              .then(resolve)
-              .catch(reject);
-          });
-        } else {
-          // Wait briefly if the async script in index.html is still loading
-          setTimeout(checkReady, 100);
-        }
-      };
-      checkReady();
-    });
+  reset() {
+    this.token = '';
   }
+
+  // reset(): Promise<void> {
+  //   return new Promise((resolve, reject) => {
+  //     const checkReady = () => {
+  //       if (typeof grecaptcha !== 'undefined' && grecaptcha.enterprise?.ready) {
+  //         grecaptcha.enterprise.ready(() => {
+  //           grecaptcha.enterprise
+  //             .reset()
+  //             .then(resolve)
+  //             .catch(reject);
+  //         });
+  //       } else {
+  //         // Wait briefly if the async script in index.html is still loading
+  //         setTimeout(checkReady, 100);
+  //       }
+  //     };
+  //     checkReady();
+  //   });
+  // }
 }

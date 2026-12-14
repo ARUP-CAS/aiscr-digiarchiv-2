@@ -57,7 +57,7 @@ export class FeedbackDialogComponent implements OnInit {
       this.name = this.state.user.jmeno + ' ' + this.state.user.prijmeni;
       this.mail = this.state.user.email;
     }
-    this.verifyCaptcha();
+    // this.verifyCaptcha();
   }
 
   async verifyCaptcha(): Promise<void> {
@@ -65,7 +65,6 @@ export class FeedbackDialogComponent implements OnInit {
     this.canSend.set(false);
     try {
       const token = await this.recaptchaService.getToken('myAction');
-      const tokenChanged = token !== this.recaptchaService.token;
       if (token && token !== this.recaptchaService.token) {
         this.recaptchaService.token = token;
       }
@@ -105,7 +104,7 @@ export class FeedbackDialogComponent implements OnInit {
         alert(this.service.getTranslation('dialog.alert.feedback_success'));
         this.dialogRef.close();
       }
-      this.resetCaptcha();
+      //this.resetCaptcha();
     });
   }
 

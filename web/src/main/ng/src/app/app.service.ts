@@ -507,6 +507,7 @@ export class AppService {
     const body = {
       captcha: {event: {
         token: token,
+        expectedAction: 'myAction',
         siteKey: environment.recaptcha.siteKey,
       }},
       name, mail, text, ident_cely

@@ -49,7 +49,7 @@ public class FeedbackServlet extends HttpServlet {
           sendMail(js.getString("name"), systemMail, js.getString("text"), js.getString("ident_cely"), senderMail).toString();
         }
         response.getWriter().println(r.toString());
-
+//response.getWriter().println("{\"hasError\": false}");
         AppState.writeFeedbackIP(request.getRemoteAddr());
       }
     } catch (Exception ex) {
@@ -60,9 +60,20 @@ public class FeedbackServlet extends HttpServlet {
   }
 
   private boolean isValid(JSONObject reCaptcha) {
-    return reCaptcha.has("tokenProperties")
-            && reCaptcha.getJSONObject("tokenProperties").optBoolean("valid")
-            && reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optDouble("reCaptchaScore", 0);
+    if (!reCaptcha.has("tokenProperties")) {
+    LOGGER.log(Level.WARNING, "reCaptcha invalid: {0}", reCaptcha.toString(2));
+      return false;
+    }
+    if (!reCaptcha.getJSONObject("tokenProperties").optBoolean("valid")) {
+    LOGGER.log(Level.WARNING, "reCaptcha invalid: {0}", reCaptcha.toString(2));
+      if (!"DUPE".equals(reCaptcha.getJSONObject("tokenProperties").optString("invalidReason"))) {
+        // jenom povolime "DUPE". To znamena, v ramci session pouzit vicekrat jeden token
+        return false;
+      }
+    }
+    
+    //Testujeme podle score
+    return reCaptcha.getJSONObject("riskAnalysis").getDouble("score") > Options.getInstance().getClientConf().optDouble("reCaptchaScore", 0);
   }
 
   private boolean verify(JSONObject body) throws URISyntaxException, IOException, InterruptedException {
@@ -77,11 +88,11 @@ public class FeedbackServlet extends HttpServlet {
             .build();
     HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
     JSONObject reCaptcha = new JSONObject(response.body());
-    //req.getSession().setAttribute("reCaptcha", reCaptcha);
+    //System.out.println(reCaptcha);
 
     boolean valid = isValid(reCaptcha);
     if (!valid) {
-      LOGGER.log(Level.WARNING, "reCaptcha invalid: ", reCaptcha);
+      LOGGER.log(Level.WARNING, "reCaptcha invalid: {0}", reCaptcha.toString(2));
       return false;
     }
     return valid;
