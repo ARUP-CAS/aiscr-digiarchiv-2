@@ -650,7 +650,9 @@
       "document_410": "Záznam byl odstraněn.",
       "document_401": "Záznam existuje, ale není dostupný bez přihlášení.",
       "document_403": "Pro zobrazení záznamu nemáte dostatečná oprávnění.",
-      "recaptchaTokenError": "Chyba při získání tokenu od reCaptcha"
+      "recaptchaTokenError": "Chyba při získání tokenu od reCaptcha",
+      "recaptcha_invalid": "reCaptcha není validní",
+      "send_mail_error": "Nelze odeslat email"
     },
     "license": {
       "cc_by_nc": "Creative Commons Uveďte původ-Neužívejte komerčně 4.0 Mezinárodní (CC BY-NC 4.0)",

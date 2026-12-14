@@ -100,7 +100,7 @@ export class FeedbackDialogComponent implements OnInit {
     this.service.feedback(this.name, this.mail, this.text, this.ident_cely, this.captchaToken()).subscribe(res => {
       this.sending.set(false);
       if (res.hasError) {
-        alert(this.service.getTranslation('dialog.alert.feedback_failed') + ': ' + res.error);
+        alert(this.service.getTranslation('dialog.alert.feedback_failed') + '. ' + this.service.getTranslation('dialog.alert.'+res.error));
       } else {
         alert(this.service.getTranslation('dialog.alert.feedback_success'));
         this.dialogRef.close();

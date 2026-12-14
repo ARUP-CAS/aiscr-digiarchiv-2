@@ -54,7 +54,7 @@ public class FeedbackServlet extends HttpServlet {
       }
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "", ex);
-      response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Verification failed");
+      response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Feedback failed");
     }
 
   }
@@ -97,7 +97,9 @@ public class FeedbackServlet extends HttpServlet {
       if (retryTime > 0) {
         response.setStatus(429); // 429 Too Many Requests
         response.addHeader("Retry-After", (int) Math.ceil(retryTime * .001) + "");
-        response.getWriter().print("Try in " + (int) Math.ceil(retryTime * .001) + " seconds.");
+        // response.getWriter().print("Try in " + (int) Math.ceil(retryTime * .001) + " seconds.");
+        JSONObject ret = new JSONObject().put("hasError", true).put("error", "Try in " + (int) Math.ceil(retryTime * .001) + " seconds.");
+        response.getWriter().print(ret.toString());
         return false;
       }
 
@@ -105,9 +107,9 @@ public class FeedbackServlet extends HttpServlet {
       boolean valid = verify(body.getJSONObject("captcha"));
       if (!valid) {
         response.setStatus(412); // 412 PRECONDITION FAILED
-        response.getWriter().print("reCaptcha invalid");
+        JSONObject ret = new JSONObject().put("hasError", true).put("error", "recaptcha_invalid");
+        response.getWriter().print(ret.toString());
         return false;
-        //return new JSONObject().put("valid", valid).put("res", reCaptcha).toString();
       }
 
     } catch (Exception ex) {
@@ -144,7 +146,7 @@ public class FeedbackServlet extends HttpServlet {
       ret.put("hasError", false);
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "Error sending mail", ex);
-      ret.put("hasError", true).put("error", "Error sending mail");
+      ret.put("hasError", true).put("error", "send_mail_error");
     }
     return ret;
   }
