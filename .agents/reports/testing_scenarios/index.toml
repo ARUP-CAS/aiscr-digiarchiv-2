@@ -126,6 +126,6 @@ kind = "feature"
 title = "Feedback mail delivery"
 features = ["feedback mail", "recipient selection", "reCAPTCHA validation", "submission confirmation", "send interval", "locale request hardening"]
 entities = []
-surfaces = ["record feedback dialog", "feedback servlet (/api/feedback)", "reCAPTCHA assessment (/api/feedback?verify=true)", "SMTP delivery", "client config (/api/config)", "locale API (/api/assets/i18n/<lang>.json)"]
+surfaces = ["record feedback dialog", "feedback servlet (/api/feedback)", "reCAPTCHA Enterprise assessment (inline in /api/feedback)", "SMTP delivery", "client config (/api/config)", "locale API (/api/assets/i18n/<lang>.json)"]
 issues = ["ARUP-CAS/aiscr-digiarchiv-2#1169"]
-last_verified = "2026-12-11"
+last_verified = "2026-12-16"
