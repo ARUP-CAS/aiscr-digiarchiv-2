@@ -106,10 +106,10 @@ public class FeedbackServlet extends HttpServlet {
       String ip = request.getRemoteAddr();
       long retryTime = AppState.canFeedbackInterval(ip);
       if (retryTime > 0) {
-        // response.setStatus(429); // 429 Too Many Requests
+        response.setStatus(429); // 429 Too Many Requests
         response.addHeader("Retry-After", (int) Math.ceil(retryTime * .001) + "");
         // response.getWriter().print("Try in " + (int) Math.ceil(retryTime * .001) + " seconds.");
-        JSONObject ret = new JSONObject().put("hasError", true).put("error", "Try in " + (int) Math.ceil(retryTime * .001) + " seconds.");
+        JSONObject ret = new JSONObject().put("hasError", true).put("error", "send_mail_try_later").put("sec", (int) Math.ceil(retryTime * .001));
         response.getWriter().print(ret.toString());
         return false;
       }

@@ -652,7 +652,8 @@
       "document_403": "Pro zobrazení záznamu nemáte dostatečná oprávnění.",
       "recaptchaTokenError": "Chyba při získání tokenu od reCaptcha",
       "recaptcha_invalid": "reCaptcha není validní",
-      "send_mail_error": "Nelze odeslat email"
+      "send_mail_error": "Nelze odeslat email",
+      "send_mail_try_later": "Příliš mnoho požadavků. Zkuste to prosím za {{sec}} sek."
     },
     "license": {
       "cc_by_nc": "Creative Commons Uveďte původ-Neužívejte komerčně 4.0 Mezinárodní (CC BY-NC 4.0)",

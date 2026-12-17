@@ -19,7 +19,7 @@ public class AppState {
     
     public static synchronized long canFeedbackInterval(String ip) {
       
-        int interval = Options.getInstance().getInt("feedbackInterval", 5000);
+        int interval = Options.getInstance().getInt("feedbackInterval", 10000);
         if (ipFeedbackTimes.containsKey(ip)) {
             return Duration.between(Instant.now(), ipFeedbackTimes.get(ip).plus(interval, ChronoUnit.MILLIS)).toMillis();
         }

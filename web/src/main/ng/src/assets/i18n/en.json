@@ -652,7 +652,8 @@
       "document_403": "You do not have sufficient permissions to view this record.",
       "recaptchaTokenError": "Error getting reCaptcha token.",
       "recaptcha_invalid": "reCaptcha invalid",
-      "send_mail_error": "Can't send email"
+      "send_mail_error": "Can't send email",
+      "send_mail_try_later": "Too many requests. Try in {{sec}} seconds."
     },
     "license": {
       "cc_by_nc": "Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)",

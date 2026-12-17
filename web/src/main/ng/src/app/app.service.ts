@@ -156,6 +156,10 @@ export class AppService {
     return this.translate.instant(s);
   }
 
+  getTranslationParams(s: string, p: any): string {
+    return this.translate.instant(s, p);
+  }
+
   stopLoading() {
     // this.state.loading.set(false);;
     // this.state.facetsLoading = false;
