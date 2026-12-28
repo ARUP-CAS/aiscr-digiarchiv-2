@@ -50,13 +50,15 @@ import org.xml.sax.InputSource;
  */
 public class OAIRequest {
 
-  private static final Map<String, Transformer> dcTransformers = new HashMap<>();
-  private static Transformer forbiddenTransformer;
-  private static Transformer historieKATTransformer;
-  private static Transformer emptyTransformer;
-  private static final Map<String, Transformer> versionTransformers = new HashMap<>();
+  public static final Logger LOGGER = Logger.getLogger(OAIRequest.class.getName());
 
-  private static Transformer getDcTransformer(String xmlns_amcr) throws TransformerConfigurationException {
+  private final Map<String, Transformer> dcTransformers = new HashMap<>();
+  private Transformer forbiddenTransformer;
+  private Transformer historieKATTransformer;
+  private Transformer emptyTransformer;
+  private final Map<String, Transformer> versionTransformers = new HashMap<>();
+
+  private Transformer getDcTransformer(String xmlns_amcr) throws TransformerConfigurationException {
     if (dcTransformers.get(xmlns_amcr) == null) {
       TransformerFactory factory = TransformerFactory.newInstance();
       String xsltStr;
@@ -69,13 +71,13 @@ public class OAIRequest {
         dcTransformer.setParameter("base_url", Options.getInstance().getJSONObject("OAI").getString("baseUrl"));
         dcTransformers.put(xmlns_amcr, dcTransformer);
       } catch (IOException ex) {
-        Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+        LOGGER.log(Level.SEVERE, "", ex);
       }
     }
     return dcTransformers.get(xmlns_amcr);
   }
 
-  private static Transformer get404Transformer() throws TransformerConfigurationException {
+  private Transformer get404Transformer() throws TransformerConfigurationException {
     if (forbiddenTransformer == null) {
       TransformerFactory factory = TransformerFactory.newInstance();
       Source xslt = new StreamSource(Options.getInstance().getForbiddenXslt());
@@ -85,7 +87,7 @@ public class OAIRequest {
     return forbiddenTransformer;
   }
 
-  private static Transformer getHistorieKATTransformer() throws TransformerConfigurationException {
+  private Transformer getHistorieKATTransformer() throws TransformerConfigurationException {
     if (historieKATTransformer == null) {
       TransformerFactory factory = TransformerFactory.newInstance();
       Source xslt = new StreamSource(Options.getInstance().getHistorieKATXslt());
@@ -95,7 +97,7 @@ public class OAIRequest {
     return historieKATTransformer;
   }
 
-  private static Transformer getVersionTransformer(String versionXslt) throws TransformerConfigurationException {
+  private Transformer getVersionTransformer(String versionXslt) throws TransformerConfigurationException {
     if (versionTransformers.get(versionXslt) == null) {
       //TransformerFactory factory = TransformerFactory.newDefaultInstance();
       TransformerFactory factory = new net.sf.saxon.TransformerFactoryImpl();
@@ -107,7 +109,7 @@ public class OAIRequest {
     return versionTransformers.get(versionXslt);
   }
 
-  private static Transformer getTransformer2() throws TransformerConfigurationException {
+  private Transformer getTransformer2() throws TransformerConfigurationException {
     if (emptyTransformer == null) {
       TransformerFactory factory = TransformerFactory.newInstance();
       Source xslt = new StreamSource(Options.getInstance().getEmptyXslt());
@@ -117,7 +119,7 @@ public class OAIRequest {
     return emptyTransformer;
   }
 
-  public static String headerOAI() {
+  public String headerOAI() {
     return "<?xml version=\"1.0\" encoding=\"utf-8\" ?>"
             + "<?xml-stylesheet type=\"text/xsl\" href=\"/oai2.xsl\" ?>\n"
             + "<OAI-PMH xmlns=\"http://www.openarchives.org/OAI/2.0/\" \n"
@@ -125,11 +127,11 @@ public class OAIRequest {
             + "xsi:schemaLocation=\"http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd\">\n";
   }
 
-  public static String responseDateTag() {
+  public String responseDateTag() {
     return "<responseDate>" + ZonedDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_INSTANT) + "</responseDate>\n";
   }
 
-  public static String requestTag(HttpServletRequest req, String version) {
+  public String requestTag(HttpServletRequest req, String version) {
     StringBuilder ret = new StringBuilder();
     ret.append("<request");
     for (String p : req.getParameterMap().keySet()) {
@@ -139,7 +141,7 @@ public class OAIRequest {
     return ret.toString();
   }
 
-  public static String identify(HttpServletRequest req, String version) {
+  public String identify(HttpServletRequest req, String version) {
     StringBuilder ret = new StringBuilder();
     ret.append(headerOAI())
             .append(responseDateTag())
@@ -149,7 +151,7 @@ public class OAIRequest {
     return ret.toString();
   }
 
-  public static String listSets(HttpServletRequest req, String version) {
+  public String listSets(HttpServletRequest req, String version) {
     StringBuilder ret = new StringBuilder();
     ret.append(headerOAI())
             .append(responseDateTag())
@@ -159,7 +161,7 @@ public class OAIRequest {
     return ret.toString();
   }
 
-  public static String metadataFormats(HttpServletRequest req, String version) {
+  public String metadataFormats(HttpServletRequest req, String version) {
     try (SolrClient client = new HttpJettySolrClient.Builder(Options.getInstance().getString("solrhost")).build()) {
       String prefix = Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/id/";
       String identifier = req.getParameter("identifier");
@@ -185,12 +187,12 @@ public class OAIRequest {
               .append("</OAI-PMH>");
       return ret.toString();
     } catch (SolrServerException | IOException ex) {
-      Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+      LOGGER.log(Level.SEVERE, "", ex);
       return ex.toString();
     }
   }
 
-  private static void storeResumptionToken(String token, JSONObject data) {
+  private void storeResumptionToken(String token, JSONObject data) {
     try (SolrClient client = new HttpJettySolrClient.Builder(Options.getInstance().getString("solrhost")).build()) {
       SolrInputDocument idoc = new SolrInputDocument();
       idoc.setField("id", token);
@@ -207,12 +209,12 @@ public class OAIRequest {
       client.add("work", idoc);
       client.commit("work");
     } catch (Exception ex) {
-      Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+      LOGGER.log(Level.SEVERE, "", ex);
     }
 
   }
 
-  private static JSONObject retrieveResumptionToken(String resumptionToken) {
+  private JSONObject retrieveResumptionToken(String resumptionToken) {
     try (SolrClient client = new HttpJettySolrClient.Builder(Options.getInstance().getString("solrhost")).build()) {
       SolrQuery query = new SolrQuery("id:" + resumptionToken)
               .setFields("data:[json]")
@@ -226,47 +228,47 @@ public class OAIRequest {
       SolrDocument doc = docs.get(0);
       return new JSONObject((String) doc.getFirstValue("data"));
     } catch (SolrServerException | IOException ex) {
-      Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+      LOGGER.log(Level.SEVERE, "", ex);
       return null;
     }
   }
 
-  private static String idDoesNotExist(HttpServletRequest req, String version) {
-    return OAIRequest.headerOAI() + OAIRequest.responseDateTag()
+  private String idDoesNotExist(HttpServletRequest req, String version) {
+    return headerOAI() + responseDateTag()
             + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
             + "<error code=\"idDoesNotExist\" />"
             + "</OAI-PMH>";
   }
 
-  private static String noRecordsMatch(HttpServletRequest req, String version) {
-    return OAIRequest.headerOAI() + OAIRequest.responseDateTag()
+  private String noRecordsMatch(HttpServletRequest req, String version) {
+    return headerOAI() + responseDateTag()
             + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
             + "<error code=\"noRecordsMatch\" />"
             + "</OAI-PMH>";
   }
 
-  private static String badArgument(HttpServletRequest req, String version) {
-    return OAIRequest.headerOAI() + OAIRequest.responseDateTag()
+  private String badArgument(HttpServletRequest req, String version) {
+    return headerOAI() + responseDateTag()
             + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
             + "<error code=\"badArgument\">Invalid arguments</error>"
             + "</OAI-PMH>";
   }
 
-  private static String badArgument(HttpServletRequest req, String version, String msg) {
-    return OAIRequest.headerOAI() + OAIRequest.responseDateTag()
+  private String badArgument(HttpServletRequest req, String version, String msg) {
+    return headerOAI() + responseDateTag()
             + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
             + "<error code=\"badArgument\">" + msg + "</error>"
             + "</OAI-PMH>";
   }
 
-  private static boolean validSet(String set) {
+  private boolean validSet(String set) {
     if ("akce".equals(set) || "lokalita".equals(set) || "knihovna_3d".equals(set)) {
       return false;
     }
     return Options.getInstance().getJSONObject("OAI").getJSONArray("sets").toList().contains(set);
   }
 
-  public static String listRecords(HttpServletRequest req, boolean onlyIdentifiers, String version) {
+  public String listRecords(HttpServletRequest req, boolean onlyIdentifiers, String version) {
     dcTransformers.clear();
     List<String> validParams = List.of("verb", "resumptionToken", "metadataPrefix", "from", "until", "set");
     List<String> params = Collections.list(req.getParameterNames());
@@ -299,7 +301,7 @@ public class OAIRequest {
         // Build query with info in resumptionToken
         metadataPrefix = solrRt.getString("metadataPrefix");
       } else {
-        String xml = OAIRequest.headerOAI() + OAIRequest.responseDateTag()
+        String xml = headerOAI() + responseDateTag()
                 + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
                 + "<error code=\"badResumptionToken\"/>"
                 + "</OAI-PMH>";
@@ -316,7 +318,7 @@ public class OAIRequest {
 
     List<Object> metadataPrefixes = Options.getInstance().getJSONObject("OAI").getJSONArray("metadataPrefixes").toList();
     if (resumptionToken == null && !metadataPrefixes.contains(metadataPrefix)) {
-      String xml = OAIRequest.headerOAI() + OAIRequest.responseDateTag()
+      String xml = headerOAI() + responseDateTag()
               + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
               + "<error code=\"cannotDisseminateFormat\"/>"
               + "</OAI-PMH>";
@@ -377,7 +379,7 @@ public class OAIRequest {
           }
 
         } else {
-          String xml = OAIRequest.headerOAI() + OAIRequest.responseDateTag()
+          String xml = headerOAI() + responseDateTag()
                   + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
                   + "<error code=\"badResumptionToken\"/>"
                   + "</OAI-PMH>";
@@ -451,13 +453,13 @@ public class OAIRequest {
       }
 
     } catch (IllegalArgumentException ex) {
-      Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+      LOGGER.log(Level.SEVERE, "", ex);
       return badArgument(req, version);
     } catch (SolrServerException | IOException ex) {
-      Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+      LOGGER.log(Level.SEVERE, "", ex);
       return badArgument(req, version);
     } catch (Exception ex) {
-      Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+      LOGGER.log(Level.SEVERE, "", ex);
       return badArgument(req, version);
     }
     if (onlyIdentifiers) {
@@ -469,7 +471,7 @@ public class OAIRequest {
     return ret.toString();
   }
 
-  public static String getRecord(HttpServletRequest req, String version) {
+  public String getRecord(HttpServletRequest req, String version) {
     dcTransformers.clear();
     List<String> validParams = List.of("verb", "metadataPrefix", "identifier");
     List<String> params = Collections.list(req.getParameterNames());
@@ -493,7 +495,7 @@ public class OAIRequest {
     }
     List<Object> metadataPrefixes = Options.getInstance().getJSONObject("OAI").getJSONArray("metadataPrefixes").toList();
     if (!metadataPrefixes.contains(metadataPrefix)) {
-      String xml = OAIRequest.headerOAI() + OAIRequest.responseDateTag()
+      String xml = headerOAI() + responseDateTag()
               + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
               + "<error code=\"cannotDisseminateFormat\"/>"
               + "</OAI-PMH>";
@@ -522,17 +524,17 @@ public class OAIRequest {
 
       appendRecord(ret, doc, req, false, metadataPrefix, version);
     } catch (SolrServerException | IOException ex) {
-      Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+      LOGGER.log(Level.SEVERE, "", ex);
       return badArgument(req, version);
     } catch (Exception ex) {
-      Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+      LOGGER.log(Level.SEVERE, "", ex);
       return badArgument(req, version);
     }
     ret.append("</GetRecord>\n</OAI-PMH>");
     return ret.toString();
   }
 
-  private static void appendRecord(StringBuilder ret, SolrDocument doc, HttpServletRequest req, boolean onlyIdentifiers, String metadataPrefix, String version) {
+  private void appendRecord(StringBuilder ret, SolrDocument doc, HttpServletRequest req, boolean onlyIdentifiers, String metadataPrefix, String version) {
     String id = (String) doc.getFieldValue("ident_cely");
     Date datestamp = (Date) doc.getFieldValue("datestamp");
     boolean isDeleted = false;
@@ -586,7 +588,7 @@ public class OAIRequest {
             xmlns_amcr = "https://api.aiscr.cz/schema/amcr/2.2/";
           }
         } catch (TransformerException ex) {
-          Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+          LOGGER.log(Level.SEVERE, "", ex);
         }
       }
 
@@ -594,7 +596,7 @@ public class OAIRequest {
         try {
           xml = transformToDC(xml, xmlns_amcr);
         } catch (TransformerException ex) {
-          Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+          LOGGER.log(Level.SEVERE, "", ex);
         }
       }
       ret.append(xml);
@@ -603,11 +605,11 @@ public class OAIRequest {
     ret.append("</record>\n");
   }
 
-  private static final String ERROR_404_MSG = "<amcr:amcr xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:gml=\"https://www.opengis.net/gml/3.2\" xmlns:amcr=\"https://api.aiscr.cz/schema/amcr/2.0/\" xsi:schemaLocation=\"https://api.aiscr.cz/schema/amcr/2.0/ https://api.aiscr.cz/schema/amcr/2.0/amcr.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd\">\n"
+  private final String ERROR_404_MSG = "<amcr:amcr xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:gml=\"https://www.opengis.net/gml/3.2\" xmlns:amcr=\"https://api.aiscr.cz/schema/amcr/2.0/\" xsi:schemaLocation=\"https://api.aiscr.cz/schema/amcr/2.0/ https://api.aiscr.cz/schema/amcr/2.0/amcr.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd\">\n"
           + "    HTTP/1.1 403 Forbidden\n"
           + "  </amcr:amcr>";
 
-  private static String filter(HttpServletRequest req, SolrDocument doc) {
+  private String filter(HttpServletRequest req, SolrDocument doc) {
     // LoginServlet.organizace(req.getSession())
     String userPristupnost = LoginServlet.user(req).optString("pristupnost", "A");
     String userOrg = LoginServlet.organizace(req.getSession());
@@ -629,7 +631,7 @@ public class OAIRequest {
         try {
           ret = transformHistorieKat(ret);
         } catch (TransformerException ex) {
-          Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+          LOGGER.log(Level.SEVERE, "", ex);
         }
       }
       if (ret.contains("<amcr:oznamovatel>")
@@ -668,14 +670,14 @@ public class OAIRequest {
       try {
         return transformToForbidden(xml);
       } catch (TransformerException ex) {
-        Logger.getLogger(OAIRequest.class.getName()).log(Level.SEVERE, "", ex);
+        LOGGER.log(Level.SEVERE, "", ex);
         return ERROR_404_MSG;
       }
     }
 
   }
 
-  private static String transformToForbidden(String xml) throws TransformerException {
+  private String transformToForbidden(String xml) throws TransformerException {
 
     Source text = new StreamSource(new StringReader(xml));
     StringWriter sw = new StringWriter();
@@ -684,7 +686,7 @@ public class OAIRequest {
     return e404;
   }
 
-  private static String transformHistorieKat(String xml) throws TransformerException {
+  private String transformHistorieKat(String xml) throws TransformerException {
 
     Source text = new StreamSource(new StringReader(xml));
     StringWriter sw = new StringWriter();
@@ -692,7 +694,7 @@ public class OAIRequest {
     return sw.toString();
   }
 
-  private static boolean shoulTransformVersion(String version, String xmlns_amcr) {
+  private boolean shoulTransformVersion(String version, String xmlns_amcr) {
 
     return !(version == null
             || ("2.0".equals(version) && "https://api.aiscr.cz/schema/amcr/2.0/".equals(xmlns_amcr))
@@ -700,7 +702,7 @@ public class OAIRequest {
             || ("2.2".equals(version) && "https://api.aiscr.cz/schema/amcr/2.2/".equals(xmlns_amcr)));
   }
 
-  private static String transformByVersion(String xml, String start_version, String end_version) throws TransformerException {
+  private String transformByVersion(String xml, String start_version, String end_version) throws TransformerException {
     String tr = start_version + "_" + end_version;
     JSONArray ja = Options.getInstance().getJSONObject("OAI").getJSONObject("versionTransformations").getJSONArray(tr);
     String ret = xml;
@@ -713,7 +715,7 @@ public class OAIRequest {
     return ret;
   }
 
-  private static String transformToDC(String xml, String xmlns_amcr) throws TransformerException {
+  private String transformToDC(String xml, String xmlns_amcr) throws TransformerException {
 
     Source text = new StreamSource(new StringReader(xml));
     StringWriter sw = new StringWriter();
