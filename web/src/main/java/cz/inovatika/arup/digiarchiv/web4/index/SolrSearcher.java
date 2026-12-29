@@ -277,9 +277,7 @@ public class SolrSearcher {
     if (request.getParameter("q") != null) {
       q = request.getParameter("q");
         // nedovolime hledat primo v polich
-        if (!q.startsWith("\"")) {
-          q = q.replaceAll(":", "\\\\:");
-        }
+      query.setParam("uf", "-*");
       if ("C".compareTo(pristupnost) <= 0 && orgsByEntity.containsKey(entity)) {
         String organizace = LoginServlet.organizace(request.getSession());
         // Zohlednit organizace. Hledame full_text pro "D" + organizace

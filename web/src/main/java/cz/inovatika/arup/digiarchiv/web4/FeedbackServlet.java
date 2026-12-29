@@ -50,10 +50,11 @@ public class FeedbackServlet extends HttpServlet {
         }
         response.getWriter().println(r.toString());
 //response.getWriter().println("{\"hasError\": false}");
-        AppState.writeFeedbackIP(request.getRemoteAddr());
       }
+      AppState.writeFeedbackIP(request.getRemoteAddr());
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "", ex);
+      response.setStatus(500);
       response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Feedback failed");
     }
 

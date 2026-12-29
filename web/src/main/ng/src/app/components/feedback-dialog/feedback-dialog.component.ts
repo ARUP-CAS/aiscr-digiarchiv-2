@@ -80,7 +80,6 @@ export class FeedbackDialogComponent implements OnInit {
   async resetCaptcha(): Promise<boolean> {
     try {
       const token = await this.recaptchaService.reset();
-      console.log(token);
       return true;
     } catch (error) {
       console.error('reCAPTCHA failed:', error);
@@ -95,6 +94,10 @@ export class FeedbackDialogComponent implements OnInit {
     }
     this.sending.set(true);
     await this.verifyCaptcha();
+    if (this.recaptchaTokenError()) {
+      this.sending.set(false);
+      return;
+    }
 
     this.service.feedback(this.name, this.mail, this.text, this.ident_cely, this.captchaToken()).subscribe(
       {
@@ -112,7 +115,7 @@ export class FeedbackDialogComponent implements OnInit {
           if (err.status === 429) {
             alert(this.service.getTranslation('dialog.alert.feedback_failed') + '. ' + this.service.getTranslationParams('dialog.alert.'+ err.error.error , {sec: err.error.sec}));
           } else {
-            alert(this.service.getTranslation('dialog.alert.feedback_failed') + '. ' + err.statusText);
+            alert(this.service.getTranslation('dialog.alert.feedback_failed') + '. ' + this.service.getTranslation('dialog.alert.error_' + err.status));
           }
           
         },
