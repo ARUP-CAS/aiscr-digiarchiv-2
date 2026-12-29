@@ -38,7 +38,7 @@ features = ["permissions", "organization scoping", "protected full-text search"]
 entities = ["projekt", "archeologicky_zaznam", "akce", "dokument", "ext_zdroj", "adb", "pian", "samostatny_nalez", "uzivatel", "let", "komponenta"]
 surfaces = ["landing pages", "map variant", "child-record landing pages", "handle API", "search", "legacy id lookup", "OAI-PMH", "File API", "image endpoints (/img)", "PDF endpoint (/pdf)", "export and geometry endpoints", "admin/integration servlets"]
 issues = ["ARUP-CAS/aiscr-digiarchiv-2#370", "ARUP-CAS/aiscr-digiarchiv-2#237", "ARUP-CAS/aiscr-digiarchiv-2#1151", "ARUP-CAS/aiscr-digiarchiv-2#1169"]
-last_verified = "2026-12-08"
+last_verified = "2026-12-29"
 
 [[scenario]]
 key = "museion"
@@ -128,7 +128,7 @@ features = ["feedback mail", "recipient selection", "reCAPTCHA validation", "sub
 entities = []
 surfaces = ["record feedback dialog", "feedback servlet (/api/feedback)", "reCAPTCHA Enterprise assessment (inline in /api/feedback)", "SMTP delivery", "client config (/api/config)", "locale API (/api/assets/i18n/<lang>.json)"]
 issues = ["ARUP-CAS/aiscr-digiarchiv-2#1169"]
-last_verified = "2026-12-16"
+last_verified = "2026-12-29"
 
 [[scenario]]
 key = "oai-dublin-core"
