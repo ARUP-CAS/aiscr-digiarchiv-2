@@ -268,7 +268,7 @@ public class OAIRequest {
     return Options.getInstance().getJSONObject("OAI").getJSONArray("sets").toList().contains(set);
   }
 
-  public String listRecords(HttpServletRequest req, boolean onlyIdentifiers, String version) {
+  public String listRecords(HttpServletRequest req, boolean onlyIdentifiers, String version) throws Exception {
     dcTransformers.clear();
     List<String> validParams = List.of("verb", "resumptionToken", "metadataPrefix", "from", "until", "set");
     List<String> params = Collections.list(req.getParameterNames());
@@ -452,15 +452,16 @@ public class OAIRequest {
 
       }
 
-    } catch (IllegalArgumentException ex) {
-      LOGGER.log(Level.SEVERE, "", ex);
-      return badArgument(req, version);
-    } catch (SolrServerException | IOException ex) {
-      LOGGER.log(Level.SEVERE, "", ex);
-      return badArgument(req, version);
+//    } catch (IllegalArgumentException ex) {
+//      LOGGER.log(Level.SEVERE, "", ex);
+//      return badArgument(req, version);
+//    } catch (SolrServerException | IOException ex) {
+//      LOGGER.log(Level.SEVERE, "", ex);
+//      return badArgument(req, version);
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "", ex);
-      return badArgument(req, version);
+      throw new Exception(ex);
+      // return badArgument(req, version);
     }
     if (onlyIdentifiers) {
       ret.append("</ListIdentifiers>");
@@ -471,7 +472,7 @@ public class OAIRequest {
     return ret.toString();
   }
 
-  public String getRecord(HttpServletRequest req, String version) {
+  public String getRecord(HttpServletRequest req, String version) throws Exception {
     dcTransformers.clear();
     List<String> validParams = List.of("verb", "metadataPrefix", "identifier");
     List<String> params = Collections.list(req.getParameterNames());
@@ -523,18 +524,16 @@ public class OAIRequest {
       SolrDocument doc = resp.getResults().get(0);
 
       appendRecord(ret, doc, req, false, metadataPrefix, version);
-    } catch (SolrServerException | IOException ex) {
-      LOGGER.log(Level.SEVERE, "", ex);
-      return badArgument(req, version);
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "", ex);
-      return badArgument(req, version);
+      throw new Exception(ex);
+      // return badArgument(req, version);
     }
     ret.append("</GetRecord>\n</OAI-PMH>");
     return ret.toString();
   }
 
-  private void appendRecord(StringBuilder ret, SolrDocument doc, HttpServletRequest req, boolean onlyIdentifiers, String metadataPrefix, String version) {
+  private void appendRecord(StringBuilder ret, SolrDocument doc, HttpServletRequest req, boolean onlyIdentifiers, String metadataPrefix, String version) throws TransformerException {
     String id = (String) doc.getFieldValue("ident_cely");
     Date datestamp = (Date) doc.getFieldValue("datestamp");
     boolean isDeleted = false;
@@ -593,11 +592,11 @@ public class OAIRequest {
       }
 
       if (!xml.equals(ERROR_404_MSG) && "oai_dc".equals(metadataPrefix)) {
-        try {
+        //try {
           xml = transformToDC(xml, xmlns_amcr);
-        } catch (TransformerException ex) {
-          LOGGER.log(Level.SEVERE, "", ex);
-        }
+//        } catch (TransformerException ex) {
+//          LOGGER.log(Level.SEVERE, "", ex);
+//        }
       }
       ret.append(xml);
       ret.append("</metadata>\n");
