@@ -485,9 +485,11 @@ public class OAIRequest {
     if (metadataPrefix == null) {
       return badArgument(req, version, "metadataPrefix is missing");
     }
+    
+    String prefix = Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/id/";
     if (req.getParameter("identifier") == null) {
       return badArgument(req, version, "identifier is missing");
-    } else if (req.getParameter("identifier").startsWith("\"")) {
+    } else if (!req.getParameter("identifier").startsWith(prefix)) {
       return badArgument(req, version, "invalid identifier");
     }
     String[] reqMetadataPrefixes = req.getParameterValues("metadataPrefix");
@@ -509,7 +511,6 @@ public class OAIRequest {
 
     ret.append("<GetRecord>\n");
     try (SolrClient client = new HttpJettySolrClient.Builder(Options.getInstance().getString("solrhost")).build()) {
-      String prefix = Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/id/";
       if (req.getParameter("identifier").length() < prefix.length()) {
         return idDoesNotExist(req, version);
       }
