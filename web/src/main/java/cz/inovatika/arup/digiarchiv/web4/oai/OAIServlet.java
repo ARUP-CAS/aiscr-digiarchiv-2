@@ -117,7 +117,7 @@ public class OAIServlet extends HttpServlet {
     } catch (Exception e1) {
       LOGGER.log(Level.SEVERE, e1.getMessage(), e1);
       response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-      response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e1.toString());
+      response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Internal server error");
       response.setContentType("text/xml;charset=UTF-8");
       PrintWriter out = response.getWriter();
       out.print(e1.toString());

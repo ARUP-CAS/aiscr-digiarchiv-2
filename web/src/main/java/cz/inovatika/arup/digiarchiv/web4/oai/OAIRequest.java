@@ -452,12 +452,9 @@ public class OAIRequest {
 
       }
 
-//    } catch (IllegalArgumentException ex) {
-//      LOGGER.log(Level.SEVERE, "", ex);
-//      return badArgument(req, version);
-//    } catch (SolrServerException | IOException ex) {
-//      LOGGER.log(Level.SEVERE, "", ex);
-//      return badArgument(req, version);
+    } catch (IllegalArgumentException | SolrServerException | IOException ex) {
+      LOGGER.log(Level.SEVERE, "", ex);
+      return badArgument(req, version);
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "", ex);
       throw new Exception(ex);
@@ -524,6 +521,9 @@ public class OAIRequest {
       SolrDocument doc = resp.getResults().get(0);
 
       appendRecord(ret, doc, req, false, metadataPrefix, version);
+    } catch (IllegalArgumentException | SolrServerException | IOException ex) {
+      LOGGER.log(Level.SEVERE, "", ex);
+      return badArgument(req, version);
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "", ex);
       throw new Exception(ex);
@@ -576,7 +576,7 @@ public class OAIRequest {
       boolean tr = shoulTransformVersion(version, xmlns_amcr);
       if (tr) {
         String old_version = xmlns_amcr.substring(xmlns_amcr.length() - 4, xmlns_amcr.length() - 1);
-        try {
+        
           xml = transformByVersion(xml, old_version, version);
           // Change xmlns_amcr to the new
           if ("2.0".equals(version)) {
@@ -586,9 +586,7 @@ public class OAIRequest {
           } else if ("2.2".equals(version)) {
             xmlns_amcr = "https://api.aiscr.cz/schema/amcr/2.2/";
           }
-        } catch (TransformerException ex) {
-          LOGGER.log(Level.SEVERE, "", ex);
-        }
+        
       }
 
       if (!xml.equals(ERROR_404_MSG) && "oai_dc".equals(metadataPrefix)) {
@@ -608,7 +606,7 @@ public class OAIRequest {
           + "    HTTP/1.1 403 Forbidden\n"
           + "  </amcr:amcr>";
 
-  private String filter(HttpServletRequest req, SolrDocument doc) {
+  private String filter(HttpServletRequest req, SolrDocument doc) throws TransformerException {
     // LoginServlet.organizace(req.getSession())
     String userPristupnost = LoginServlet.user(req).optString("pristupnost", "A");
     String userOrg = LoginServlet.organizace(req.getSession());
@@ -666,12 +664,8 @@ public class OAIRequest {
       }
     } else {
       //return ERROR_404_MSG;
-      try {
-        return transformToForbidden(xml);
-      } catch (TransformerException ex) {
-        LOGGER.log(Level.SEVERE, "", ex);
-        return ERROR_404_MSG;
-      }
+      return transformToForbidden(xml);
+      
     }
 
   }
