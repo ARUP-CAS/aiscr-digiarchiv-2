@@ -128,7 +128,7 @@ features = ["feedback mail", "recipient selection", "reCAPTCHA validation", "sub
 entities = []
 surfaces = ["record feedback dialog", "feedback servlet (/api/feedback)", "reCAPTCHA Enterprise assessment (inline in /api/feedback)", "SMTP delivery", "client config (/api/config)", "locale API (/api/assets/i18n/<lang>.json)"]
 issues = ["ARUP-CAS/aiscr-digiarchiv-2#1169"]
-last_verified = "2026-12-29"
+last_verified = "2026-12-30"
 
 [[scenario]]
 key = "oai-dublin-core"
