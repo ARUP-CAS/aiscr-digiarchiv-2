@@ -115,7 +115,7 @@ export class FeedbackDialogComponent implements OnInit {
           if (err.status === 429) {
             alert(this.service.getTranslation('dialog.alert.feedback_failed') + '. ' + this.service.getTranslationParams('dialog.alert.'+ err.error.error , {sec: err.error.sec}));
           } else {
-            alert(this.service.getTranslation('dialog.alert.feedback_failed') + '. ' + this.service.getTranslation('dialog.alert.error_' + err.status));
+            alert(this.service.getTranslation('dialog.alert.feedback_failed') + '. ' + this.service.getTranslation('dialog.alert.server_error'));
           }
           
         },

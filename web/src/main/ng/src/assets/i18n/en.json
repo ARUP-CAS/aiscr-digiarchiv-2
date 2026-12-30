@@ -643,7 +643,7 @@
       "feedback_success": "Comment has been successfully submitted.",
       "feedback_failed": "Error submitting comment",
       "error": "Error.",
-      "error_500": "Internal Server Error",
+      "server_error": "Internal Server Error",
       "search_error": "Error searching.",
       "login_server_error": "Login not available. Try later.",
       "invalid_page": "Invalid page.",

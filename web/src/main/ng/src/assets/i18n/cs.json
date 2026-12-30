@@ -643,7 +643,7 @@
       "feedback_success": "Komentář byl úspěšně odeslán.",
       "feedback_failed": "Chyba při odeslání komentáře",
       "error": "Chyba.",
-      "error_500": "Chyba na straně serveru",
+      "server_error": "Chyba na straně serveru",
       "search_error": "Chyba při odeslání dotazu.",
       "login_server_error": "Přihlášení není momentálně dostupné.",
       "invalid_page": "Neplatné číslo stránky.",

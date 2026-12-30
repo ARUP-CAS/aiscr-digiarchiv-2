@@ -51,7 +51,6 @@ public class FeedbackServlet extends HttpServlet {
         response.getWriter().println(r.toString());
 //response.getWriter().println("{\"hasError\": false}");
       }
-      AppState.writeFeedbackIP(request.getRemoteAddr());
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "", ex);
       response.setStatus(500);
@@ -114,6 +113,7 @@ public class FeedbackServlet extends HttpServlet {
         response.getWriter().print(ret.toString());
         return false;
       }
+      AppState.writeFeedbackIP(request.getRemoteAddr());
 
       // Allow only with Recaptcha valid
       boolean valid = verify(body.getJSONObject("captcha"));
