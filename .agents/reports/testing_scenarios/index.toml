@@ -138,4 +138,4 @@ features = ["OAI-PMH metadata formats", "Dublin Core transformation", "OAI-PMH c
 entities = ["projekt", "archeologicky_zaznam", "akce", "lokalita", "let", "adb", "dokument", "knihovna_3d", "ext_zdroj", "pian", "samostatny_nalez", "uzivatel", "heslo", "ruian_kraj", "ruian_okres", "ruian_katastr", "organizace", "osoba"]
 surfaces = ["OAI-PMH (ListRecords/GetRecord, 2.0/2.1/2.2, oai_dc and oai_amcr)"]
 issues = ["ARUP-CAS/aiscr-digiarchiv-2#1174", "ARUP-CAS/aiscr-digiarchiv-2#1143"]
-last_verified = "2026-12-29"
+last_verified = "2026-12-30"
