@@ -38,6 +38,7 @@ import org.apache.solr.client.solrj.response.QueryResponse;
 import org.apache.solr.client.solrj.util.ClientUtils;
 import org.apache.solr.common.SolrDocument;
 import org.apache.solr.common.SolrDocumentList;
+import org.apache.solr.common.SolrException;
 import org.apache.solr.common.SolrInputDocument;
 import org.apache.solr.common.params.CursorMarkParams;
 import org.json.JSONArray;
@@ -452,9 +453,9 @@ public class OAIRequest {
 
       }
 
-    } catch (IllegalArgumentException | SolrServerException | IOException ex) {
+    } catch (IllegalArgumentException | SolrServerException | SolrException | IOException ex) {
       LOGGER.log(Level.SEVERE, "", ex);
-      return badArgument(req, version);
+      return badArgument(req, version); 
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "", ex);
       throw new Exception(ex);
@@ -482,14 +483,16 @@ public class OAIRequest {
 
     String metadataPrefix = req.getParameter("metadataPrefix");
     if (metadataPrefix == null) {
-      return badArgument(req, "metadataPrefix is missing");
+      return badArgument(req, version, "metadataPrefix is missing");
     }
     if (req.getParameter("identifier") == null) {
-      return badArgument(req, "identifier is missing");
+      return badArgument(req, version, "identifier is missing");
+    } else if (req.getParameter("identifier").startsWith("\"")) {
+      return badArgument(req, version, "invalid identifier");
     }
     String[] reqMetadataPrefixes = req.getParameterValues("metadataPrefix");
     if (reqMetadataPrefixes.length > 1) {
-      return badArgument(req, "multiple metadataPrefixes");
+      return badArgument(req, version, "multiple metadataPrefixes");
     }
     List<Object> metadataPrefixes = Options.getInstance().getJSONObject("OAI").getJSONArray("metadataPrefixes").toList();
     if (!metadataPrefixes.contains(metadataPrefix)) {
@@ -521,7 +524,7 @@ public class OAIRequest {
       SolrDocument doc = resp.getResults().get(0);
 
       appendRecord(ret, doc, req, false, metadataPrefix, version);
-    } catch (IllegalArgumentException | SolrServerException | IOException ex) {
+    } catch (IllegalArgumentException | SolrServerException | SolrException | IOException ex) {
       LOGGER.log(Level.SEVERE, "", ex);
       return badArgument(req, version);
     } catch (Exception ex) {
