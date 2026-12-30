@@ -68,7 +68,7 @@ Complete enumeration from `web.xml` + `@WebServlet` annotations (2026-09-10 sour
 
 #### Organization scoping in full-text search and image access
 
-Full-text search selects a role-specific index field. The organization exception added in [ARUP-CAS/aiscr-digiarchiv-2#1169](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1169) extends allowed matches for eligible C+ sessions within the session's own `organizace`. The mapping covers `dokument`, `akce`, `samostatny_nalez` (recipient organization), `projekt`, and `komponenta`. The public search should continue to return ordinary hits while keeping protected text out of matches for ineligible users. [Common search parameters](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L270)
+Full-text search selects a role-specific index field. The organization exception added in [ARUP-CAS/aiscr-digiarchiv-2#1169](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1169) extends allowed matches for eligible C+ sessions within the session's own `organizace`. The mapping covers `dokument`, `akce`, `samostatny_nalez` (recipient organization), `projekt`, and `komponenta`. The public search should continue to return ordinary hits while keeping protected text out of matches for ineligible users. Since `773d62b7` the parameter `uf=-*` turns off field queries for the whole text, the appended organization clause included (D24). [Common search parameters](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L270)
 
 The Medium and Full actions and `/pdf` apply the separate `ImageAccess` gate. The updated image lookup projects entity-specific organization fields into the logical organization property used by the gate. The image documentation describes an organization exception for matching accounts at levels A–C. A public file still provides the positive control for the ordinary access rule. [Image access documentation](../../../web/docs/image-servlet.md#kontrola-přístupových-práv)
 
@@ -230,33 +230,41 @@ curl "https://digiarchiv-test.aiscr.cz/api/search/id?id=<IDENT>"
 curl -u "<USER>:<PASSWORD>" "https://api-test.aiscr.cz/2.2/oai?verb=GetRecord&identifier=https%3A%2F%2Fapi-test.aiscr.cz%2Fid%2F<IDENT>&metadataPrefix=oai_amcr"
 ```
 
-## Current verification (2026-12-29, `digiarchiv-test.aiscr.cz`)
+## Current verification (2026-12-29, second pass, `digiarchiv-test.aiscr.cz`)
 
-Scope: [ARUP-CAS/aiscr-digiarchiv-2#1169](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1169), organization-scoped full-text search and image access. The frontend bundle `main-J4NUTGO6.js` embeds `v4.1.0-61-gbd87f175-dirty`. The search and image code is unchanged since the 2026-12-08 verification.
+Scope: the search restriction changed by `773d62b7` for [ARUP-CAS/aiscr-digiarchiv-2#1169](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1169). The frontend bundle `main-BDXGWLJB.js` embeds `v4.1.0-70-g773d62b7`. The image code is unchanged since the first pass of the day.
 
 ### Verified behaviour matrix
 
 | Capability | Expected | Result |
 | --- | --- | --- |
-| Test authentication | The authorized accounts establish B, C and D sessions | All three logins and session checks succeeded. |
-| Search text limited to the session's own level | Search text cannot select a protected index | **D23.** An anonymous and a role B session matched `akce` records through protected text above their level. |
-| Organization-scoped search | A C session can match level-D material for its organization only | The `akce` search for středověk with access level D returned 0 records anonymously and for B, 1 for C and 22 for D. Only counts were compared in this pass. |
-| Organization-scoped Full image access | C can open an eligible same-organization level-D file but not a foreign one | HEAD on Full returned `200 application/pdf` to C for the same-organization file and `401` for the foreign file. D received `200 application/pdf` for both, anonymous `401` for both. |
+| Search text limited to the session's own level | Search text cannot select a protected index | `"zzqqxxneexistuje" OR text_all_D:Praha` returned 0 anonymously for `akce`, `dokument`, `projekt`, `samostatny_nalez` and `lokalita`, and 0 for `akce` under B, C and D. A field query alone, `{!lucene}` and `_query_` forms also returned 0. |
+| Ordinary search | Unchanged | Praha returned the same anonymous counts as before (`akce` 68,146; `dokument` 120,115). Phrases, `AND`, wildcards and text with a colon work. |
+| Organization-scoped search | A C session can match level-D material for its organization | **D24.** The `akce` search for středověk with access level D returned 0 for C, against 1 in the first pass. D returned 22, one of them from the C session's organization. |
+| Organization-scoped Full image access | C can open an eligible same-organization level-D file but not a foreign one | Not repeated. In the first pass C received `200` for its own organization's file and `401` for the foreign one, D `200` for both, anonymous `401` for both. |
 
 ### Known defects and dispositions
 
-- **permissions-D23 — High, still present, demonstrated in-session.** The restriction that keeps search text away from other index fields is incomplete. On staging an anonymous session obtained a match count that includes protected text above its level, compared against its own level and a query with no matches. The response does not contain the protected text. Repeated queries can still reveal whether a given record contains a given protected term. The limited search syntax that the developer requires does not need this. The colon that selects a field is escaped only when the search text does not start with a quotation mark, so `"zzqqxxneexistuje" OR text_all_D:Praha` reaches the level-D index. It matched 68,152 `akce` records anonymously, against 68,146 for the same query on `text_all_A` and 0 for the quoted nonsense word alone. Proposed fix, not tested: escape the colon in every query, limit the allowed fields with the Solr `uf` parameter, and keep the organization condition, which itself uses `text_all_D`, outside the user's text. [Query construction](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L277)
-- **permissions-D24 — High, fixed for the sampled staging search.** The counts above agree with the 2026-12-08 comparison of complete result sets, and the code is unchanged. Primary organizations were not compared again. [Organization mapping](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L262)
-- **permissions-D25 — Medium, fixed for the sampled staging Full action.** The organization exception and its foreign-organization control hold on level-D records. The Medium action uses the same source gate; its refusals were not exercised. [File lookup projection](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L935) · [Image gate](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/imagging/ImageAccess.java#L12)
+- **permissions-D23 — High, fixed.** Since `773d62b7` the search sets the Solr parameter `uf=-*`, which turns off every field query in the search text. [Query construction](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L280)
+- **permissions-D24 — Medium (re-graded from High), still present, tracked in [ARUP-CAS/aiscr-digiarchiv-2#244](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/244); not blocking.**
+  - **Mechanism.** The organization exception is appended to the user's text as `text_all_D:(…) AND akce_organizace:"…"`. The same `uf=-*` turns that clause off as well.
+  - **Effect.** C sessions no longer find level-D records of their own organization by protected text. In-session the record concerned was still listed for D and still found by C through its identifier. No access is gained, hence Medium.
+  - **Scope.** The exception worked only on staging, from `9bacc67e` to `773d62b7`. The released v4.1.1 names a field `organizace` that the entities index does not define, so by source it never took effect there. The maintainer decided on 2026-12-29 that the behaviour belongs to [ARUP-CAS/aiscr-digiarchiv-2#244](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/244).
+  - **Remedy, not tested.** Pass the user's text and the organization clause to Solr as two separate queries, for example with the `bool` query parser, and apply `uf=-*` only to the user's text.
+
+  [Organization clause](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L281) · [Organization mapping](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L262)
+- **permissions-D25 — Medium, fixed for the sampled staging Full action; not re-examined in this pass.** [File lookup projection](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/index/SolrSearcher.java#L933) · [Image gate](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/imagging/ImageAccess.java#L12)
 - **permissions-D01 through permissions-D22 — not examined in this pass.** The registry below retains each last examined disposition.
 
 ### Corrections made during this run
 
-- The first Full requests returned `500` to entitled sessions and looked like a regression. They lacked the required `dist` parameter. With it the results match 2026-12-08, so no finding was recorded. Recipe 14, the verification command and the older `/img/full` observation below were corrected.
+- The first pass of the day proposed `uf` for D23 and warned that the organization condition must stay outside the user's text. The change applied only the first half, which switched off the D24 exception.
+- D24 was first recorded in this pass as a release-blocking regression. The maintainer questioned it, and the released source shows that the exception never worked outside staging, so it moved to the issue above.
 
 ### Unverified
 
-- D23 was demonstrated for `akce` only. Other entities and production were not probed.
+- The D24 behaviour was demonstrated for `akce`. The other mapped entities share the code and were not compared.
+- Production was not probed.
 
 ## Findings registry
 
@@ -318,3 +326,4 @@ This registry retains the last examined result for each earlier defect. See the 
 | 2026-10-23 | 18 — #1151 fix regression | test bundle `main-X4LCF425.js`, embedded build `v4.1.0-11-g880f1c3e`: **D20 fixed** — `e73b5c17` removed the `stav == 4` early grant; anonymous/B/C receive no block on query/handle/id for a non-entitled `pristupnost=D`, `stav=4` SN; D and the `pristupnost=A` positive control receive it; **D21 fixed** — `7f97f99e` added `historie:[json]`; B owner and C own-project landing/handle return 200 with no `historie` error; **D22 confirmed as pre-existing #244 state, not a #1151 regression** — the C organisation/`predano` arms do not grant the block for a non-searchable restricted SN because the handle document omits the project/`predano` fields and the `optString` fallback never runs; OAI masks per its table; prior D01–D19 not examined |
 | 2026-12-04 | Issue ARUP-CAS/aiscr-digiarchiv-2#1169 baseline | Staging frontend v4.1.0-33-g43c66d45-dirty. Public search and a public Full PDF passed. Test AMČR downtime blocked organization-dependent search and file checks. |
 | 2026-12-08 | Issue ARUP-CAS/aiscr-digiarchiv-2#1169 regression | Staging frontend v4.1.0-41-gc2c637fd-dirty. D24 and D25 fixed for the sampled search and Full action, compared across anonymous, C and D sessions. D23 not examined. |
+| 2026-12-29 | Issue ARUP-CAS/aiscr-digiarchiv-2#1169 regression | Staging frontend v4.1.0-61-gbd87f175-dirty. D23 demonstrated for `akce` anonymously and under B. D24 and D25 held for the sampled search and Full action. |
