@@ -26,12 +26,12 @@
 | Order of namespace declarations | `xsi`, `dc`, `oai_dc`, `gml` | `dc`, `gml`, `oai_dc`, `xsi` |
 | Indent of the first child element | 2 spaces (the following ones 3) | 3 spaces |
 
-- Error responses tell the later builds apart: an invalid date (`from=abc`) returns HTTP 500 only at `a818360f`, and `GetRecord` with a foreign identifier returns `badArgument` with the text `invalid identifier` from `227450ce` until D04 is fixed.
+- Error responses tell the later builds apart: an invalid date (`from=abc`) returns HTTP 500 only at `a818360f`. `GetRecord` with a foreign identifier returns `badArgument` with the text `invalid identifier` only at `227450ce`. `resumptionToken=a:b` returns `badResumptionToken` from `2ed0f58b` and HTTP 500 before it.
 
 ### Architecture and implementation facts
 
-- `OAIRequest.appendRecord` filters the stored XML by role, converts it to the endpoint's schema version, and for `oai_dc` runs `metadata_DC.xslt`. The stylesheet is compiled per `amcr` namespace, so each endpoint version has its own `Transformer`. [appendRecord](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L540) · [getDcTransformer](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L61)
-- `OAIRequest` handles a failed transformation differently by place and build. Originally the exception was only logged and the unprocessed XML was sent with HTTP 200, so a client saw a valid response in the wrong format. The Dublin Core transformation ends the request with HTTP 500 from `a818360f`, the version and `forbidden` transformations from `6fa1269b`. The KAT masking still logs and continues (D02). [Dublin Core](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L596) · [Version](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L580)
+- `OAIRequest.appendRecord` filters the stored XML by role, converts it to the endpoint's schema version, and for `oai_dc` runs `metadata_DC.xslt`. The stylesheet is compiled per `amcr` namespace, so each endpoint version has its own `Transformer`. [appendRecord](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L539) · [getDcTransformer](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L62)
+- A failed transformation must end the request with HTTP 500. Originally `OAIRequest` only logged the exception and sent the unprocessed XML with HTTP 200, so a client saw a valid response in the wrong format, or an unmasked location. This was fixed for the Dublin Core transformation in `a818360f`, for the version and `forbidden` transformations in `6fa1269b`, and for the KAT masking in `2ed0f58b`. [Dublin Core](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L597) · [Version](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L583) · [KAT](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L632)
 - Until `541cd44d` the `Transformer` objects were `static` and shared by all requests. JAXP `Transformer` objects must not be used by several threads at once. From `541cd44d` `OAIServlet` creates a new `OAIRequest` for each request, and the transformers are its instance fields. [Servlet](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIServlet.java#L149)
 - The `dcTransformers.clear()` calls from `888ceb3a` did not make the shared objects safe on their own; the per-request instance does.
 - The 2.0 schema has no `doi` for `dokument` and `ext_zdroj` (`amcr_2.1_2.0.xslt` removes it), so `oai_dc` on 2.0 has no `doi:` identifier for them. This is by design.
@@ -68,9 +68,9 @@ curl -s "https://api-test.aiscr.cz/2.2/oai?verb=GetRecord&metadataPrefix=oai_dc&
 curl -s -u "<EMAIL>:<PASSWORD>" "https://api-test.aiscr.cz/2.2/oai?verb=GetRecord&metadataPrefix=oai_dc&identifier=https%3A%2F%2Fapi-test.aiscr.cz%2Fid%2F<IDENT>"
 ```
 
-## Current verification (2026-12-30, test `api-test.aiscr.cz`, backend at `227450ce` or later)
+## Current verification (2026-12-31, test `api-test.aiscr.cz`, backend at `2ed0f58b` or later)
 
-**Expected behaviour.** Every `oai_dc` response is Dublin Core in every set and version, also under concurrent load (D01). A failed transformation ends the whole request with HTTP 500 instead of sending unprocessed data (D02). Invalid arguments return their OAI-PMH error codes, and no response shows an exception text (D03).
+**Expected behaviour.** Every `oai_dc` response is Dublin Core in every set and version, also under concurrent load (D01). A failed transformation ends the whole request with HTTP 500 instead of sending unprocessed data (D02). Invalid arguments return their OAI-PMH error codes, and no response shows an exception text (D03 to D05).
 
 ### Verified behaviour matrix
 
@@ -78,39 +78,36 @@ curl -s -u "<EMAIL>:<PASSWORD>" "https://api-test.aiscr.cz/2.2/oai?verb=GetRecor
 | --- | --- |
 | `ListRecords`, 18 sets and no set, 2.0/2.1/2.2, both prefixes (114 requests, up to 8 workers) | 10,686 records, all in the requested format and namespace ✓ |
 | `resumptionToken` harvest in `oai_dc`, 10 to 12 pages in each of 6 sets | 6,400 records, all Dublin Core, no duplicates ✓ |
-| Concurrent mix of roles, versions and prefixes (10 workers, 35 s, 35 requests/s) | 1,211 responses: 999 `GetRecord` equal to their baseline, 212 `ListRecords` all Dublin Core, no errors ✓ |
+| Concurrent mix of roles, versions and prefixes (10 workers, 35 s, 34 requests/s) | 1,189 responses: 981 `GetRecord` equal to their baseline, 208 `ListRecords` all Dublin Core, no errors ✓ |
 | Roles anonymous, B, C, D on 44 records | all in the requested format; `oai_dc` and `oai_amcr` withhold the same whole records for each role ✓ |
-| Invalid date in `from` or `until`, quotation mark or backslash in the `GetRecord` identifier | `badArgument` ✓ |
-| HTTP 500 page | generic text, no exception or Solr address ✓ |
-| `GetRecord` without `identifier` or `metadataPrefix` | `badArgument` with the reason, and the correct `request` URL ✓ |
-| `GetRecord` with an identifier outside this repository | ✗ D04 |
-| Quotation mark, colon or parenthesis in `resumptionToken`, quotation mark in the `ListMetadataFormats` identifier | ✗ D05 |
+| Invalid date in `from` or `until` | `badArgument` ✓ |
+| Foreign identifier, and a quotation mark, backslash or asterisk in the `GetRecord` identifier | `idDoesNotExist` ✓ |
+| Unknown or foreign identifier and a quotation mark in `ListMetadataFormats` | `idDoesNotExist` ✓ |
+| Colon, parenthesis, quotation mark or asterisk in `resumptionToken` | `badResumptionToken` ✓ |
+| Missing and unknown verb, prefix, set, token and identifier, empty result | expected error codes ✓ |
 | KAT masking in normal operation (`akce` with `pristupnost` D, roles B and C) | masked in `ListRecords` and in `GetRecord` on 2.0/2.1/2.2 ✓ |
-| Failed Dublin Core, version or `forbidden` transformation | HTTP 500 by source review; not provoked on test |
-| Failed KAT masking | ✗ D02, by source review |
+| Failed transformation of any kind | HTTP 500 by source review; not provoked on test |
 | Production | - not examined; the latest release is still v4.1.1 |
 
 ### Known defects
 
+No defect is open on test.
+
 - **oai-dublin-core-D01 - High. Fixed on test, not examined on production.** `oai_dc` returns `amcr:amcr` after concurrent requests have broken the shared Saxon 8.7 `Transformer`. On 2026-12-29 production still ran the old build, and no newer release exists.
-- **oai-dublin-core-D02 - partly fixed, open.** Predates [ARUP-CAS/aiscr-digiarchiv-2#1174](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1174) and therefore carries no severity. The version transformation is fixed. When the KAT history masking fails, `filter` still logs the exception and sends the protected location unmasked with HTTP 200. [Source](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L630)
-- **oai-dublin-core-D03 - Medium. Fixed.** Invalid dates and identifiers in `ListRecords`, `ListIdentifiers` and `GetRecord` return `badArgument`, and the error page is generic.
-- **oai-dublin-core-D04 - Low. New, introduced by `227450ce`.** `GetRecord` answers `badArgument` for every identifier without this repository's prefix. OAI-PMH defines `idDoesNotExist` for an identifier that is unknown or illegal in the repository. `GetRecord` returned that before (by source), and `ListMetadataFormats` still does. [Source](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L492)
-- **oai-dublin-core-D05 - open.** Predates [ARUP-CAS/aiscr-digiarchiv-2#1174](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1174) and therefore carries no severity. Client values go into the Solr query without escaping. A special character in `resumptionToken` or a quotation mark in the `ListMetadataFormats` identifier returns HTTP 500 instead of `badResumptionToken` or `idDoesNotExist`. [Token](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L220) · [Formats](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L174)
-
-### Corrections made during this run
-
-- Role C withheld 5 whole records, against 6 on 2026-12-29. This is a different random sample and not a permission change: on the earlier sample role C still withholds 6.
+- **oai-dublin-core-D02 - fixed, by source review.** `2ed0f58b` removed the last place that logged a failed transformation and sent the unprocessed data, the KAT history masking. [Source](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L632)
+- **oai-dublin-core-D03 - Medium. Fixed**, still holds.
+- **oai-dublin-core-D04 - Low. Fixed.** `GetRecord` answers `idDoesNotExist` for an identifier outside this repository.
+- **oai-dublin-core-D05 - fixed.** `resumptionToken` and `identifier` are escaped before they enter the Solr query.
 
 ### Maintainer-assisted and unverified
 
 - **Production after deployment (maintainer-assisted).** Requires the release and the operator's approval. Confirm the Saxon 13.1 layout first, then run recipes 1 and 2.
 - **Production log (maintainer-assisted).** Requires access to the Tomcat log. `Circular definition of variable base_url_id` is expected there at the times of the incidents, including 2026-12-29 from 11:48:11 UTC.
-- **Transformation failures (unverified).** No record on test makes a transformation fail, so these results rest on the source.
+- **Transformation failures (unverified).** No record on test makes a transformation fail, so D02 rests on the source.
 
 ### Pre-existing observations
 
-- `listRecords` and `getRecord` answer `badArgument` with HTTP 200 also when Solr is unavailable, because they treat every Solr exception as invalid input. A harvester would then give up instead of retrying. This is the behaviour from before `a818360f`, established from the source. It carries no severity. [Source](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L456)
+- `listRecords` and `getRecord` answer `badArgument` with HTTP 200 also when Solr is unavailable, because they treat every Solr exception as invalid input. A harvester would then give up instead of retrying. This is the behaviour from before `a818360f`, established from the source. It carries no severity. [Source](../../../web/src/main/java/cz/inovatika/arup/digiarchiv/web4/oai/OAIRequest.java#L455)
 
 ## Verification log
 
@@ -119,3 +116,4 @@ curl -s -u "<EMAIL>:<PASSWORD>" "https://api-test.aiscr.cz/2.2/oai?verb=GetRecor
 | 2026-12-29 (midday) | Test `api-test.aiscr.cz`, backend at `12cee8fd`; production `api.aiscr.cz`, build with Saxon 8.7 | First verification. Cause established and reproduced; D01 fixed on test and present on production, where this run's two parallel requests most probably triggered it; Saxon 13.1 confirmed to keep the content of 8.7; D02 recorded. |
 | 2026-12-29 (evening) | Test `api-test.aiscr.cz`, backend at `a818360f` or later; production restarted, same old build | Regression pass. D01 holds on test, production works after the restart; D02 partly fixed; D03 found. |
 | 2026-12-30 | Test `api-test.aiscr.cz`, backend at `227450ce` or later | Regression pass. D01 holds, D03 fixed; D02 remains only for the KAT masking; D04 and D05 recorded. |
+| 2026-12-31 | Test `api-test.aiscr.cz`, backend at `2ed0f58b` or later | Regression pass. D02, D04 and D05 fixed; no defect is open on test. |
