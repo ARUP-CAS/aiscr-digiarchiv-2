@@ -24,6 +24,18 @@ public class OAIServlet extends HttpServlet {
 
   public static final Logger LOGGER = Logger.getLogger(OAIServlet.class.getName());
 
+  private static String escapeXml(String value) {
+    if (value == null) {
+      return "";
+    }
+    return value
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&apos;");
+  }
+
   /**
    * Processes requests for both HTTP <code>GET</code> and <code>POST</code>
    * methods.
@@ -93,8 +105,9 @@ public class OAIServlet extends HttpServlet {
 
       } else {
         OAIRequest oai = new OAIRequest();
+        String safeVersion = escapeXml(version);
         String xml = oai.headerOAI() + oai.responseDateTag()
-                + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
+                + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + safeVersion + "/oai</request>"
                 + "<error code=\"badVerb\">verb is absent</error>"
                 + "</OAI-PMH>";
         response.setContentType("text/xml;charset=UTF-8");
