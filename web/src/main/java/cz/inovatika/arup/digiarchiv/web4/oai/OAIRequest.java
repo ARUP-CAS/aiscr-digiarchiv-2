@@ -168,15 +168,15 @@ public class OAIRequest {
       String identifier = req.getParameter("identifier");
       if (identifier != null) {
         if (identifier.length() < prefix.length()) {
-          return idDoesNotExist(req, version);
+          return idDoesNotExist(version);
         }
         String id = identifier.substring(prefix.length());
         SolrQuery query = new SolrQuery("*")
-                .addFilterQuery("ident_cely:\"" + id + "\"");
+                .addFilterQuery("ident_cely:\"" + ClientUtils.escapeQueryChars(id) + "\"");
         QueryResponse resp = client.query("oai", query);
 
         if (resp.getResults().getNumFound() == 0) {
-          return idDoesNotExist(req, version);
+          return idDoesNotExist(version);
         }
       }
 
@@ -217,7 +217,7 @@ public class OAIRequest {
 
   private JSONObject retrieveResumptionToken(String resumptionToken) {
     try (SolrClient client = new HttpJettySolrClient.Builder(Options.getInstance().getString("solrhost")).build()) {
-      SolrQuery query = new SolrQuery("id:" + resumptionToken)
+      SolrQuery query = new SolrQuery("id:" + ClientUtils.escapeQueryChars(resumptionToken))
               .setFields("data:[json]")
               .addFilterQuery("type:resumptionToken")
               .addFilterQuery("expiration:[NOW TO *]");
@@ -234,32 +234,39 @@ public class OAIRequest {
     }
   }
 
-  private String idDoesNotExist(HttpServletRequest req, String version) {
+  private String idDoesNotExist(String version) {
     return headerOAI() + responseDateTag()
             + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
             + "<error code=\"idDoesNotExist\" />"
             + "</OAI-PMH>";
   }
 
-  private String noRecordsMatch(HttpServletRequest req, String version) {
+  private String noRecordsMatch(String version) {
     return headerOAI() + responseDateTag()
             + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
             + "<error code=\"noRecordsMatch\" />"
             + "</OAI-PMH>";
   }
 
-  private String badArgument(HttpServletRequest req, String version) {
+  private String badArgument(String version) {
     return headerOAI() + responseDateTag()
             + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
             + "<error code=\"badArgument\">Invalid arguments</error>"
             + "</OAI-PMH>";
   }
 
-  private String badArgument(HttpServletRequest req, String version, String msg) {
+  private String badArgument(String version, String msg) {
     return headerOAI() + responseDateTag()
             + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
             + "<error code=\"badArgument\">" + msg + "</error>"
             + "</OAI-PMH>";
+  }
+
+  private String badResumptionToken(String version) {
+    return headerOAI() + responseDateTag()
+                + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
+                + "<error code=\"badResumptionToken\"/>"
+                + "</OAI-PMH>";
   }
 
   private boolean validSet(String set) {
@@ -276,16 +283,16 @@ public class OAIRequest {
 
     for (String name : params) {
       if (validParams.indexOf(name) < 0) {
-        return badArgument(req, version);
+        return badArgument(version);
       }
     }
 
     for (String name : validParams) {
       if (req.getParameter(name) != null && req.getParameterValues(name).length > 1) {
-        return badArgument(req, version);
+        return badArgument(version);
       }
       if (req.getParameter(name) != null && "".equals(req.getParameter(name))) {
-        return badArgument(req, version);
+        return badArgument(version);
       }
     }
 
@@ -294,7 +301,7 @@ public class OAIRequest {
     if (resumptionToken != null) {
 
       if (req.getParameterMap().size() > 2) {
-        return badArgument(req, version);
+        return badArgument( version);
       }
 
       JSONObject solrRt = retrieveResumptionToken(resumptionToken);
@@ -302,19 +309,15 @@ public class OAIRequest {
         // Build query with info in resumptionToken
         metadataPrefix = solrRt.getString("metadataPrefix");
       } else {
-        String xml = headerOAI() + responseDateTag()
-                + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
-                + "<error code=\"badResumptionToken\"/>"
-                + "</OAI-PMH>";
-        return xml;
+        return badResumptionToken(version);
       }
     }
     if (metadataPrefix == null && resumptionToken == null) {
-      return badArgument(req, version, "metadataPrefix is missing");
+      return badArgument(version, "metadataPrefix is missing");
     }
     String[] reqMetadataPrefixes = req.getParameterValues("metadataPrefix");
     if (resumptionToken == null && reqMetadataPrefixes != null && reqMetadataPrefixes.length > 1) {
-      return badArgument(req, version, "multiple metadataPrefixes");
+      return badArgument(version, "multiple metadataPrefixes");
     }
 
     List<Object> metadataPrefixes = Options.getInstance().getJSONObject("OAI").getJSONArray("metadataPrefixes").toList();
@@ -352,7 +355,7 @@ public class OAIRequest {
       } else if (model.equals("dokument")) {
         model = model + "*";
       } else if (!validSet(model)) {
-        return badArgument(req, version, "Invalid set");
+        return badArgument(version, "Invalid set");
       } else {
         model = ClientUtils.escapeQueryChars(model);
       }
@@ -380,11 +383,7 @@ public class OAIRequest {
           }
 
         } else {
-          String xml = headerOAI() + responseDateTag()
-                  + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
-                  + "<error code=\"badResumptionToken\"/>"
-                  + "</OAI-PMH>";
-          return xml;
+          return badResumptionToken(version);
         }
       }
 
@@ -393,7 +392,7 @@ public class OAIRequest {
 
       if (from != null && until != null && !"*".equals(from) && !"*".equals(until)) {
         if (from.length() != until.length()) {
-          return badArgument(req, version, "The request has different granularities for the from and until parameters.");
+          return badArgument(version, "The request has different granularities for the from and until parameters.");
         }
       }
       if (from != null || until != null) {
@@ -417,7 +416,7 @@ public class OAIRequest {
 
       SolrDocumentList docs = resp.getResults();
       if (docs.getNumFound() == 0) {
-        return noRecordsMatch(req, version);
+        return noRecordsMatch(version);
       }
       for (SolrDocument doc : docs) {
         appendRecord(ret, doc, req, onlyIdentifiers, metadataPrefix, version);
@@ -455,7 +454,7 @@ public class OAIRequest {
 
     } catch (IllegalArgumentException | SolrServerException | SolrException | IOException ex) {
       LOGGER.log(Level.SEVERE, "", ex);
-      return badArgument(req, version); 
+      return badArgument(version); 
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "", ex);
       throw new Exception(ex);
@@ -477,24 +476,24 @@ public class OAIRequest {
 
     for (String name : params) {
       if (validParams.indexOf(name) < 0) {
-        return badArgument(req, version);
+        return badArgument(version);
       }
     }
 
     String metadataPrefix = req.getParameter("metadataPrefix");
     if (metadataPrefix == null) {
-      return badArgument(req, version, "metadataPrefix is missing");
+      return badArgument(version, "metadataPrefix is missing");
     }
     
     String prefix = Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/id/";
     if (req.getParameter("identifier") == null) {
-      return badArgument(req, version, "identifier is missing");
+      return badArgument(version, "identifier is missing");
     } else if (!req.getParameter("identifier").startsWith(prefix)) {
-      return badArgument(req, version, "invalid identifier");
+      return idDoesNotExist(version);
     }
     String[] reqMetadataPrefixes = req.getParameterValues("metadataPrefix");
     if (reqMetadataPrefixes.length > 1) {
-      return badArgument(req, version, "multiple metadataPrefixes");
+      return badArgument(version, "multiple metadataPrefixes");
     }
     List<Object> metadataPrefixes = Options.getInstance().getJSONObject("OAI").getJSONArray("metadataPrefixes").toList();
     if (!metadataPrefixes.contains(metadataPrefix)) {
@@ -512,22 +511,22 @@ public class OAIRequest {
     ret.append("<GetRecord>\n");
     try (SolrClient client = new HttpJettySolrClient.Builder(Options.getInstance().getString("solrhost")).build()) {
       if (req.getParameter("identifier").length() < prefix.length()) {
-        return idDoesNotExist(req, version);
+        return idDoesNotExist(version);
       }
-      String id = req.getParameter("identifier").substring(prefix.length());
+      String id = ClientUtils.escapeQueryChars(req.getParameter("identifier").substring(prefix.length()));
       SolrQuery query = new SolrQuery("*")
               .addFilterQuery("ident_cely:\"" + id + "\"");
       QueryResponse resp = client.query("oai", query);
 
       if (resp.getResults().getNumFound() == 0) {
-        return idDoesNotExist(req, version);
+        return idDoesNotExist(version);
       }
       SolrDocument doc = resp.getResults().get(0);
 
       appendRecord(ret, doc, req, false, metadataPrefix, version);
     } catch (IllegalArgumentException | SolrServerException | SolrException | IOException ex) {
       LOGGER.log(Level.SEVERE, "", ex);
-      return badArgument(req, version);
+      return badArgument(version);
     } catch (Exception ex) {
       LOGGER.log(Level.SEVERE, "", ex);
       throw new Exception(ex);
@@ -629,11 +628,8 @@ public class OAIRequest {
       String ret = xml;
       if (ret.contains("<amcr:typ_zmeny>KAT</amcr:typ_zmeny>") && docPristupnost.compareToIgnoreCase(userPristupnost) > 0) {
         // https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1163
-        try {
+        
           ret = transformHistorieKat(ret);
-        } catch (TransformerException ex) {
-          LOGGER.log(Level.SEVERE, "", ex);
-        }
       }
       if (ret.contains("<amcr:oznamovatel>")
               && ("C".compareToIgnoreCase(userPristupnost) > 0
