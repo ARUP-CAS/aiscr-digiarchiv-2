@@ -641,15 +641,20 @@
       "nameRequired": "Prosím zadejte jméno.",
       "emailInvalid": "Prosím zadejte platnou emailovou adresu.",
       "feedback_success": "Komentář byl úspěšně odeslán.",
-      "feedback_failed": "Chyba při odeslání komentáře.",
+      "feedback_failed": "Chyba při odeslání komentáře",
       "error": "Chyba.",
+      "server_error": "Chyba na straně serveru",
       "search_error": "Chyba při odeslání dotazu.",
       "login_server_error": "Přihlášení není momentálně dostupné.",
       "invalid_page": "Neplatné číslo stránky.",
       "document_404": "Záznam se nepodařilo najít.",
       "document_410": "Záznam byl odstraněn.",
       "document_401": "Záznam existuje, ale není dostupný bez přihlášení.",
-      "document_403": "Pro zobrazení záznamu nemáte dostatečná oprávnění."
+      "document_403": "Pro zobrazení záznamu nemáte dostatečná oprávnění.",
+      "recaptchaTokenError": "Chyba při získání tokenu od reCaptcha",
+      "recaptcha_invalid": "reCaptcha není validní",
+      "send_mail_error": "Nelze odeslat email",
+      "send_mail_try_later": "Příliš mnoho požadavků. Zkuste to prosím za {{sec}} sek."
     },
     "license": {
       "cc_by_nc": "Creative Commons Uveďte původ-Neužívejte komerčně 4.0 Mezinárodní (CC BY-NC 4.0)",
@@ -932,5 +937,13 @@
   "updateConfiguration": "Aktualizovat konfiguraci",
   "updateIndexFromFedora": "Aktualizovat index z Fedory",
   "updateMuseion": "Aktualizovat Museion",
-  "reindex": "Přeindexovat záznam"
+  "reindex": "Přeindexovat záznam",
+  "datepicker" : {
+    "next_24_years": "Dalších 24 let",
+    "prev_24_years": "Předchozích 24 let",
+    "next_year": "Další rok",
+    "prev_year": "Předchozí rok",
+    "next_month": "Další měsíc",
+    "prev_month": "Předchozí měsíc"
+  }
 }

@@ -1,6 +1,5 @@
 
-import { HttpClient } from '@angular/common/http';
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
@@ -11,9 +10,9 @@ import { AppConfiguration } from '../../app-configuration';
 import { AppService } from '../../app.service';
 import { AppState } from '../../app.state';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { RECAPTCHA_SETTINGS, RecaptchaFormsModule, RecaptchaModule, RecaptchaSettings, RecaptchaV3Module, ReCaptchaV3Service } from "ng-recaptcha-2";
 import { MatInputModule } from '@angular/material/input';
-import { environment } from '../../../environments/environment';
+import { RecaptchaService } from '../../shared/recaptcha.service';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   imports: [
@@ -24,22 +23,11 @@ import { environment } from '../../../environments/environment';
     MatInputModule,
     MatIconModule,
     MatButtonModule,
-    MatTooltipModule,
-    RecaptchaModule,
-    RecaptchaFormsModule,
-    RecaptchaV3Module
+    MatTooltipModule
   ],
   selector: 'app-feedback-dialog',
   templateUrl: './feedback-dialog.component.html',
   styleUrls: ['./feedback-dialog.component.scss'],
-  providers: [
-    {
-      provide: RECAPTCHA_SETTINGS,
-      useValue: {
-        siteKey: environment.recaptcha.siteKey
-      } as RecaptchaSettings
-    }
-  ]
 })
 export class FeedbackDialogComponent implements OnInit {
 
@@ -47,17 +35,20 @@ export class FeedbackDialogComponent implements OnInit {
   mail: string;
   text: string;
   ident_cely: string;
-  reCaptchaValid = false;
-  reCaptchaMsg = '';
+  readonly submitting = signal(false);
+  
+  captchaToken = signal<string | null>(null);
+  canSend = signal<boolean>(false);
+  recaptchaTokenError = signal<boolean>(false);
+  sending = signal<boolean>(false);
 
   constructor(
     public dialogRef: MatDialogRef<FeedbackDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: string,
-    private state: AppState,
+    public state: AppState,
     public config: AppConfiguration,
     private service: AppService,
-    private http: HttpClient,
-    private recaptchaV3Service: ReCaptchaV3Service
+    private recaptchaService: RecaptchaService
   ) { }
 
   ngOnInit(): void {
@@ -66,56 +57,70 @@ export class FeedbackDialogComponent implements OnInit {
       this.name = this.state.user.jmeno + ' ' + this.state.user.prijmeni;
       this.mail = this.state.user.email;
     }
+    // this.verifyCaptcha();
   }
 
-  public executeRecaptchaV3() {
-    this.recaptchaV3Service.execute('myAction').subscribe(
-      (token: any) => {
-        this.verify(token);
-      },
-      (error: any) => {
-        console.log(`Recaptcha v3 error:`, error);
+  async verifyCaptcha(): Promise<void> {
+    this.captchaToken.set(null);
+    this.canSend.set(false);
+    try {
+      const token = await this.recaptchaService.getToken('myAction');
+      if (token && token !== this.recaptchaService.token) {
+        this.recaptchaService.token = token;
       }
-    );
+      this.captchaToken.set(this.recaptchaService.token);
+      this.recaptchaTokenError.set(!this.captchaToken());
+    } catch (error) {
+      console.error('reCAPTCHA failed:', error);
+      this.recaptchaTokenError.set(true);
+      //return false;
+    }
   }
 
-  verify(token: string) {
-    this.service.verifyRecaptcha(token).subscribe((res: any) => {
-      // console.log(res);
-      if (res.tokenProperties?.valid && res.riskAnalysis?.score > this.config.reCaptchaScore) {
-        this.reCaptchaValid = true;
-      } else {
-        setTimeout(() => {
-          this.executeRecaptchaV3(  );
-        }, 2000)
+  async resetCaptcha(): Promise<boolean> {
+    try {
+      const token = await this.recaptchaService.reset();
+      return true;
+    } catch (error) {
+      console.error('reCAPTCHA failed:', error);
+      return false;
+    }
+  }
+
+  async sendFeedback(): Promise<void> {
+
+    if (this.sending()) {
+      return;
+    }
+    this.sending.set(true);
+    await this.verifyCaptcha();
+    if (this.recaptchaTokenError()) {
+      this.sending.set(false);
+      return;
+    }
+
+    this.service.feedback(this.name, this.mail, this.text, this.ident_cely, this.captchaToken()).subscribe(
+      {
+        next: (res) => {
+          this.sending.set(false);
+          if (res.hasError) {
+            alert(this.service.getTranslation('dialog.alert.feedback_failed') + '. ' + this.service.getTranslation('dialog.alert.'+res.error));
+          } else {
+            alert(this.service.getTranslation('dialog.alert.feedback_success'));
+            this.dialogRef.close();
+          }
+        },
+        error: (err) => {
+          this.sending.set(false);
+          if (err.status === 429) {
+            alert(this.service.getTranslation('dialog.alert.feedback_failed') + '. ' + this.service.getTranslationParams('dialog.alert.'+ err.error.error , {sec: err.error.sec}));
+          } else {
+            alert(this.service.getTranslation('dialog.alert.feedback_failed') + '. ' + this.service.getTranslation('dialog.alert.server_error'));
+          }
+          
+        },
       }
-
-    });
-  }
-
-  ngAfterViewInit() {
-    // this.captchaRef.execute();
-    this.executeRecaptchaV3();
-  }
-
-  sendFeedback() {
-    // this.service.verifyRecaptcha(this.reCaptchaMsg).subscribe((res: any)=>{
-    //   console.log(res);
-    // });
-
-    this.service.feedback(this.name, this.mail, this.text, this.ident_cely).subscribe((res: any) => {
-      if (res.hasError) {
-        alert(this.service.getTranslation('dialog.alert.feedback_failed') + ": " + res.error);
-      } else {
-        alert(this.service.getTranslation('dialog.alert.feedback_success'));
-        this.dialogRef.close();
-      }
-    });
-  }
-
-  hasError() {
-    // do it
-    return false
+  );
   }
 
 }

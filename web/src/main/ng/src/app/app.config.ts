@@ -15,13 +15,16 @@ import { DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
 import { MAT_DATE_LOCALE, MAT_DATE_FORMATS } from '@angular/material/core';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { PaginatorI18n } from './components/paginator/paginator-i18n';
-import { RECAPTCHA_V3_SITE_KEY, RecaptchaV3Module } from 'ng-recaptcha-2';
-import { environment } from '../environments/environment';
+// import { RECAPTCHA_LOADER_OPTIONS, RECAPTCHA_V3_SITE_KEY, RecaptchaV3Module } from 'ng-recaptcha-2';
+// import { environment } from '../environments/environment';
 
 import {provideLuxonDateAdapter} from '@angular/material-luxon-adapter';
 
 import localeCs from '@angular/common/locales/cs';
+import { MatDatepickerIntl } from '@angular/material/datepicker';
+import { DynamicDatepickerIntl } from './shared/dynamic-datepicker-intl';
 registerLocaleData(localeCs);
+
 
 export const MY_FORMATS = {
   parse: {
@@ -55,6 +58,7 @@ export const appConfig: ApplicationConfig = {
     provideLuxonDateAdapter(),
     //{ provide: DateAdapter, useClass: MomentDateAdapter, deps: [MAT_DATE_LOCALE, MAT_MOMENT_DATE_ADAPTER_OPTIONS] },
     { provide: MAT_DATE_FORMATS, useValue: MY_FORMATS },
+    { provide: MatDatepickerIntl, useClass: DynamicDatepickerIntl },
 
     provideTranslateService({
       loader: provideTranslateHttpLoader({
@@ -73,11 +77,19 @@ export const appConfig: ApplicationConfig = {
     //importProvidersFrom(RecaptchaV3Module),
     //ReCaptchaV3Service,
 
-    importProvidersFrom(RecaptchaV3Module),
-    {
-      provide: RECAPTCHA_V3_SITE_KEY,
-      useValue: environment.recaptcha.siteKey,
-    },
+    // importProvidersFrom(RecaptchaV3Module),
+    // {
+    //   provide: RECAPTCHA_LOADER_OPTIONS,
+    //   useValue: {
+    //     onBeforeLoad: () => ({ url: new URL('https://www.google.com/recaptcha/enterprise.js') }),
+    //     onLoaded: (recaptcha: ReCaptchaV2.ReCaptcha) =>
+    //       (recaptcha as ReCaptchaV2.ReCaptcha & { enterprise: ReCaptchaV2.ReCaptcha }).enterprise,
+    //   },
+    // },
+    // {
+    //   provide: RECAPTCHA_V3_SITE_KEY,
+    //   useValue: environment.recaptcha.siteKey,
+    // },
     
     provideHttpClient(withFetch()),
     // { provide: APP_INITIALIZER, useFactory: (config: AppConfiguration) => () => config.load(), deps: [AppConfiguration], multi: true },
