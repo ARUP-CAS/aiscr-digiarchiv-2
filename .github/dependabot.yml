@@ -26,11 +26,13 @@ updates:
       twelvemonkeys-imageio:
         patterns:
           - "com.twelvemonkeys.imageio:*"
+      solr: # solr-solrj and solr-solrj-jetty must always have the same version
+        patterns:
+          - "org.apache.solr:*"
       shared-maven-dependencies:
         patterns:
           - "commons-io:commons-io"
           - "org.json:json"
-          - "org.apache.solr:solr-solrj"
         group-by: dependency-name
   
   - package-ecosystem: "npm" # See documentation for possible values
@@ -46,6 +48,18 @@ updates:
       default-days: 3
       exclude:
         - "@angular/*"
+    # Major versions tied to Angular; remove when the upgrade to Angular 22 starts
+    ignore:
+      - dependency-name: "@angular/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@bluehalo/ngx-leaflet*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "ngx-echarts"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@ngu/carousel"
+        update-types: ["version-update:semver-major"]
     groups:
       angular:
         patterns:
