@@ -84,10 +84,13 @@ public class OAIServlet extends HttpServlet {
         if (authorization != null && authorization.toLowerCase().startsWith("basic")) {
           // Authorization: Basic base64credentials
           String base64Credentials = authorization.substring("Basic".length()).trim();
-          byte[] credDecoded = Base64.getDecoder().decode(base64Credentials);
-          String credentials = new String(credDecoded, StandardCharsets.UTF_8);
           // credentials = username:password
-          final String[] values = credentials.split(":", 2);
+          String[] values;
+          try {
+            values = new String(Base64.getDecoder().decode(base64Credentials), StandardCharsets.UTF_8).split(":", 2);
+          } catch (IllegalArgumentException ex) {
+            values = new String[0];
+          }
           JSONObject jo = values.length == 2
                   ? AuthService.login(values[0], values[1])
                   : new JSONObject().put("error", "malformed credentials");
