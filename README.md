@@ -42,7 +42,7 @@ Digitální archiv AMČR je součástí Archeologického informačního systému
 | --- | --- |
 | Backend | Java / Jakarta Servlet |
 | Vyhledávání | Apache Solr |
-| Datové transformace | XSLT 2.0 (Saxon 8.7) |
+| Datové transformace | XSLT 3.0 (Saxon-HE 13.1) |
 | Frontend | Angular 21 (TypeScript, SCSS) |
 | CI/CD | GitHub Actions |
 | Generování náhledů | ThumbnailsGenerator (standalone Java) |

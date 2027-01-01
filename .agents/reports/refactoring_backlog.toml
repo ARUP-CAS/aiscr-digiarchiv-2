@@ -59,10 +59,12 @@ recommendation = "Synchronize `luceneMatchVersion` with the Solr server version;
 id = "ARCH-02"
 title = "Saxon 8.7 — critically outdated XSLT processor"
 priority = "High"
+github_issue = "ARUP-CAS/aiscr-digiarchiv-2#1174"
+tracking_status = "tracked-closed"
 task = "T02"
 description = "`net.sf.saxon:saxon:8.7` (released 2006) — the current version is Saxon-HE 12.x. About 18 years of security patches are missing."
 impact = "Security risk; Saxon 8.7 does not support XSLT 3.0 (conflict with AGENTS.md)."
-recommendation = "Upgrade to `net.sf.saxon:Saxon-HE:12.5`; verify compatibility of the existing XSLT."
+recommendation = "Fixed by commit `12cee8fd` for [ARUP-CAS/aiscr-digiarchiv-2#1174](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1174): the project uses `net.sf.saxon:Saxon-HE:13.1`, which supports XSLT 3.0. All project stylesheets compile with it."
 
 [[item]]
 id = "ARCH-01"

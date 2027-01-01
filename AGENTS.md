@@ -111,7 +111,7 @@ multiple repositories. Agents must prefer **conservative, compatible changes**.
 |-----------|-----------|-----------------|
 | Backend | Java / Jakarta Servlet | Java 21 |
 | Search | Apache Solr | solr-solrj 10.1.0 (client) |
-| Transformations | XSLT (Saxon) | Saxon 8.7 — XSLT 2.0 only (XSLT 3.0 not supported) |
+| Transformations | XSLT (Saxon) | Saxon-HE 13.1 — XSLT 3.0 allowed (`oai2.xsl` runs in the browser: XSLT 1.0 only) |
 | Frontend | Angular, TypeScript, SCSS | Angular 21 |
 | Build | Maven | `web/pom.xml`, `ThumbnailsGenerator/pom.xml` |
 | CI/CD | GitHub Actions | `.github/workflows/` |

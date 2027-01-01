@@ -58,7 +58,7 @@ description = "Graph of internal and external dependencies (Maven + npm)"
 target_file = ".agents/analysis/dependency_graph.json"
 priority = 2
 note = """
-Java-specific dependency heuristics: prefer `jakarta.*` over legacy `javax.*` (target Jakarta EE 11); flag Maven version ranges (e.g. `[0.4,0.5)`) as reproducibility risk; Saxon artifact was renamed `net.sf.saxon:saxon` → `net.sf.saxon:Saxon-HE` (target Saxon-HE 12.x); use `jdeps` for internal Java dependencies; for god-class (>500 LOC) analyze dependencies at class level, not package level only.
+Java-specific dependency heuristics: prefer `jakarta.*` over legacy `javax.*` (target Jakarta EE 11); flag Maven version ranges (e.g. `[0.4,0.5)`) as reproducibility risk; Saxon artifact was renamed `net.sf.saxon:saxon` → `net.sf.saxon:Saxon-HE` (target Saxon-HE 13.x); use `jdeps` for internal Java dependencies; for god-class (>500 LOC) analyze dependencies at class level, not package level only.
 """
 
 [[tasks]]
@@ -262,8 +262,8 @@ search = [
     "solr-solrj 10.1.0",
 ]
 transformations = [
-    "XSLT 2.0",
-    "Saxon 8.7",
+    "XSLT 3.0",
+    "Saxon-HE 13.1",
 ]
 frontend = [
     "Angular 21",

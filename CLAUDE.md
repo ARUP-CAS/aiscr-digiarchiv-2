@@ -47,7 +47,6 @@ Commit format and allowed types: see `CONTRIBUTING.md` § Commit zprávy.
 |----|----------|-------|
 | BUG-004 | Vysoká | `FedoraHarvester.indexModels()` — 10M records without pagination → OOM |
 | BUG-005 | Vysoká | luceneMatchVersion 9.4 vs Solr 10 / solr-solrj 10.1.0 mismatch (all 15 collections) |
-| BUG-001 | Vysoká | Saxon 8.7 — 18 years without security patches |
 | BUG-002 | Střední | `javax.mail` in Jakarta EE 11 project |
 
 ## Gotchas
@@ -55,7 +54,7 @@ Commit format and allowed types: see `CONTRIBUTING.md` § Commit zprávy.
 - `web/src/main/webapp/` is NOT the frontend — Angular lives in `web/src/main/ng/`
 - 10 of 15 Solr collections share identical `solrconfig.xml` — propagate changes to all
 - `entities/managed-schema` is 1000+ lines — grep-first, don't read entirely
-- Saxon 8.7 does NOT support XSLT 3.0 (despite earlier docs claiming it)
+- Saxon-HE 13.1 supports XSLT 3.0, and it is allowed; `web/src/main/webapp/oai2.xsl` runs in the browser and must stay XSLT 1.0
 - Main app and ThumbnailsGenerator both target Java 21
 - Base package inconsistency: main app `cz.inovatika.arup` vs ThumbnailsGenerator `cz.incad.arup`
 - Package typo: `web4.imagging` should be `web4.imaging`

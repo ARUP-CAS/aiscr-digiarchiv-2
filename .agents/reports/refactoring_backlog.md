@@ -39,7 +39,9 @@
 ### [T02] ARCH-02: Saxon 8.7 — critically outdated XSLT processor
 - **Description:** `net.sf.saxon:saxon:8.7` (released 2006) — the current version is Saxon-HE 12.x. About 18 years of security patches are missing.
 - **Impact:** Security risk; Saxon 8.7 does not support XSLT 3.0 (conflict with AGENTS.md).
-- **Recommendation:** Upgrade to `net.sf.saxon:Saxon-HE:12.5`; verify compatibility of the existing XSLT.
+- **Recommendation:** Fixed by commit `12cee8fd` for [ARUP-CAS/aiscr-digiarchiv-2#1174](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1174): the project uses `net.sf.saxon:Saxon-HE:13.1`, which supports XSLT 3.0. All project stylesheets compile with it.
+- **GitHub Issue:** ARUP-CAS/aiscr-digiarchiv-2#1174
+- **Tracking status:** tracked-closed
 
 ### [T02] ARCH-01: God classes: SolrSearcher (1,048 lines) and FedoraHarvester (1,024 lines)
 - **Description:** Both classes have excessive responsibilities (query building, access control, HTTP communication, data transformation all together).

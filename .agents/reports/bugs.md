@@ -15,9 +15,10 @@
 
 - **Files:** `web/pom.xml:125`
 - **Severity:** High
-- **GitHub Issue:** new issue candidate
+- **GitHub Issue:** ARUP-CAS/aiscr-digiarchiv-2#1174
+- **Tracking status:** tracked-closed
 - **Description:** The Maven dependency `net.sf.saxon:saxon:8.7` dates from 2006 (roughly an 18-year-old version). The current open-source version is Saxon-HE 12.x. The absence of security patches over 18 years of development represents a security risk when processing input XML from the Fedora API. AGENTS.md declares the use of an XSLT 2.0/3.0 processor, but Saxon 8.7 does not support XSLT 3.0 and has only partial XSLT 2.0 support.
-- **Recommended fix:** Replace the dependency with `net.sf.saxon:Saxon-HE:12.5` (open source, backward compatible for XSLT 2.0, full XSLT 3.0 support). After the upgrade, verify the existing XSLT transformations.
+- **Recommended fix:** Fixed by commit `12cee8fd` for [ARUP-CAS/aiscr-digiarchiv-2#1174](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1174): the project uses `net.sf.saxon:Saxon-HE:13.1`, which supports XSLT 3.0. All project stylesheets compile with it.
 - **Task:** T02
 
 ---
