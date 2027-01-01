@@ -34,10 +34,7 @@ public class OAIServlet extends HttpServlet {
    * @return podporovaná verze, nebo <code>null</code>, pokud cesta žádné neodpovídá
    */
   private static String resolveVersion(String pathInfo) {
-    if ("/v2".equals(pathInfo)) {
-      return "2.0";
-    }
-    String requested = pathInfo.replace("/", "").replace("v", "");
+    String requested = "/v2".equals(pathInfo) ? "2.0" : pathInfo.replace("/", "").replace("v", "");
     JSONArray supportedVersions = Options.getInstance().getJSONObject("OAI").getJSONArray("supportedVersions");
     for (int i = 0; i < supportedVersions.length(); i++) {
       String supported = supportedVersions.getString(i);
@@ -62,6 +59,11 @@ public class OAIServlet extends HttpServlet {
     String pathInfo = request.getPathInfo();
     if (pathInfo == null) {
       String currentVersion = Options.getInstance().getJSONObject("OAI").getString("currentVersion");
+      if (resolveVersion("/" + currentVersion) == null) {
+        LOGGER.log(Level.SEVERE, "OAI.currentVersion {0} neni v OAI.supportedVersions", currentVersion);
+        response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        return;
+      }
       String url = "/" + currentVersion + request.getRequestURI();
       if (request.getQueryString() != null) {
         url += "?" + request.getQueryString();
@@ -86,8 +88,13 @@ public class OAIServlet extends HttpServlet {
           String credentials = new String(credDecoded, StandardCharsets.UTF_8);
           // credentials = username:password
           final String[] values = credentials.split(":", 2);
-          JSONObject jo = AuthService.login(values[0], values[1]);
+          JSONObject jo = values.length == 2
+                  ? AuthService.login(values[0], values[1])
+                  : new JSONObject().put("error", "malformed credentials");
           if (!jo.has("error")) {
+            // Nove ID session po prihlaseni (ochrana proti session fixation), stejne jako v LoginServlet
+            request.getSession();
+            request.changeSessionId();
             request.getSession().setAttribute("user", jo);
           } else {
             response.setContentType("text/xml;charset=UTF-8");

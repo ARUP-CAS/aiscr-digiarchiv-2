@@ -608,13 +608,7 @@ public class OAIRequest {
         
           xml = transformByVersion(xml, old_version, version);
           // Change xmlns_amcr to the new
-          if ("2.0".equals(version)) {
-            xmlns_amcr = "https://api.aiscr.cz/schema/amcr/2.0/";
-          } else if ("2.1".equals(version)) {
-            xmlns_amcr = "https://api.aiscr.cz/schema/amcr/2.1/";
-          } else if ("2.2".equals(version)) {
-            xmlns_amcr = "https://api.aiscr.cz/schema/amcr/2.2/";
-          }
+          xmlns_amcr = amcrNamespace(version);
         
       }
 
@@ -713,12 +707,12 @@ public class OAIRequest {
     return sw.toString();
   }
 
-  private boolean shoulTransformVersion(String version, String xmlns_amcr) {
+  private static String amcrNamespace(String version) {
+    return "https://api.aiscr.cz/schema/amcr/" + version + "/";
+  }
 
-    return !(version == null
-            || ("2.0".equals(version) && "https://api.aiscr.cz/schema/amcr/2.0/".equals(xmlns_amcr))
-            || ("2.1".equals(version) && "https://api.aiscr.cz/schema/amcr/2.1/".equals(xmlns_amcr))
-            || ("2.2".equals(version) && "https://api.aiscr.cz/schema/amcr/2.2/".equals(xmlns_amcr)));
+  private boolean shoulTransformVersion(String version, String xmlns_amcr) {
+    return version != null && !amcrNamespace(version).equals(xmlns_amcr);
   }
 
   private String transformByVersion(String xml, String start_version, String end_version) throws TransformerException {
