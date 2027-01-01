@@ -58,7 +58,7 @@ description = "Graph of internal and external dependencies (Maven + npm)"
 target_file = ".agents/analysis/dependency_graph.json"
 priority = 2
 note = """
-Java-specific dependency heuristics: prefer `jakarta.*` over legacy `javax.*` (target Jakarta EE 11); flag Maven version ranges (e.g. `[0.4,0.5)`) as reproducibility risk; Saxon artifact was renamed `net.sf.saxon:saxon` → `net.sf.saxon:Saxon-HE` (target Saxon-HE 12.x); use `jdeps` for internal Java dependencies; for god-class (>500 LOC) analyze dependencies at class level, not package level only.
+Java-specific dependency heuristics: prefer `jakarta.*` over legacy `javax.*` (target Jakarta EE 11); flag Maven version ranges (e.g. `[0.4,0.5)`) as reproducibility risk; Saxon artifact was renamed `net.sf.saxon:saxon` → `net.sf.saxon:Saxon-HE` (target Saxon-HE 13.x); use `jdeps` for internal Java dependencies; for god-class (>500 LOC) analyze dependencies at class level, not package level only.
 """
 
 [[tasks]]
@@ -68,7 +68,7 @@ description = "Analysis of Solr schemas, configurations, and indexing patterns"
 target_file = ".agents/analysis/solr_analysis.json"
 priority = 3
 note = """
-If Solr configuration is extensive, create sub-tasks T03a, T03b, etc. AMČR record types: dokument, projekt, akce, lokalita, samostatný nález, 3D model. Prioritize in-depth analysis of collections `entities`, `work`, `heslar`, and `soubor`; summarize other collections more briefly. God-class `SolrSearcher` and `FedoraHarvester` serve as Java analysis entry points. For schemas over 1000 lines use grep-first: extract `<field`, `<copyField`, and `<uniqueKey` first. Detect Java↔Solr field mismatches (names from `addField()` vs schema; prefixes `adb_*`, `az_*`, `dokument_*` in `ArcheologickyZaznam`). Hand off T03→T04: Saxon 8.7 processes Fedora API XSLT transforms — check for incompatible constructs (`xs:`, `for-each-group`, `sequence`).
+If Solr configuration is extensive, create sub-tasks T03a, T03b, etc. AMČR record types: dokument, projekt, akce, lokalita, samostatný nález, 3D model. Prioritize in-depth analysis of collections `entities`, `work`, `heslar`, and `soubor`; summarize other collections more briefly. God-class `SolrSearcher` and `FedoraHarvester` serve as Java analysis entry points. For schemas over 1000 lines use grep-first: extract `<field`, `<copyField`, and `<uniqueKey` first. Detect Java↔Solr field mismatches (names from `addField()` vs schema; prefixes `adb_*`, `az_*`, `dokument_*` in `ArcheologickyZaznam`). Hand off T03→T04: Saxon-HE 13.1 processes Fedora API XSLT transforms; XSLT 3.0 constructs are supported.
 """
 warning = """
 For sensitive collections `uzivatel`, `uzivatel_ui`, and `organizations` check email, telefon, heslo, and adresa fields; escalate exposure of sensitive fields to `bugs.md`.
@@ -215,7 +215,7 @@ relevant_for = [
 ]
 
 [[known_facts]]
-fact = "14 Solr collections — T03 likely requires split into sub-tasks (T03a–T03n)"
+fact = "15 Solr collections — T03 likely requires split into sub-tasks (T03a–T03n)"
 discovered_in = "T01"
 relevant_for = [
     "T03",
@@ -229,7 +229,7 @@ relevant_for = [
 ]
 
 [[known_facts]]
-fact = "10 of 14 Solr collections share an identical solrconfig.xml"
+fact = "10 of 15 Solr collections share an identical solrconfig.xml"
 discovered_in = "T01"
 relevant_for = [
     "T03",
@@ -259,11 +259,11 @@ backend = [
 ]
 search = [
     "Apache Solr 10.x",
-    "solr-solrj 10.0.0",
+    "solr-solrj 10.1.0",
 ]
 transformations = [
-    "XSLT 2.0",
-    "Saxon 8.7",
+    "XSLT 3.0",
+    "Saxon-HE 13.1",
 ]
 frontend = [
     "Angular 21",

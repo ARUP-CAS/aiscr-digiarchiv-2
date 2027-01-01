@@ -25,19 +25,23 @@
 - **Recommendation:** Refactor `indexModels()` to cursor-based iteration (the pattern from `checkDatestamp()`).
 
 ### [T03] SOLR-001: Typo multiValued="fslse" in the entities schema
-- **Description:** `solr/entities/conf/managed-schema:157` — the field `samostatny_nalez_projekt` has a typo in a boolean attribute.
-- **Impact:** Undefined behavior when indexing a samostatný nález record.
-- **Recommendation:** Fix to `multiValued="false"` and reindex.
+- **Description:** `solr/entities/conf/managed-schema:158` — the field `samostatny_nalez_projekt` had a typo in a boolean attribute.
+- **Impact:** Reported as undefined behavior when indexing a samostatný nález record; Solr 10.0.0 read the typo as `false`.
+- **Recommendation:** Fixed in [ARUP-CAS/aiscr-digiarchiv-2#1176](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/pull/1176): the value is now `multiValued="false"`, also in the `solr10/` copy of the schema. No reindexing is needed.
+- **GitHub Issue:** ARUP-CAS/aiscr-digiarchiv-2#1119
+- **Tracking status:** tracked-open
 
-### [T03] SOLR-002: luceneMatchVersion=9.4 vs. solr-solrj 9.10.1 — configuration mismatch
-- **Description:** All 14 `solrconfig.xml` files have `luceneMatchVersion=9.4`, the client is 9.10.1.
-- **Impact:** Older Lucene behavior; the 9.5–9.10 version optimizations are missing.
+### [T03] SOLR-002: luceneMatchVersion=9.4 vs. Solr 10 and solr-solrj 10.1.0 — configuration mismatch
+- **Description:** All 15 `solrconfig.xml` files have `luceneMatchVersion=9.4`, the server runs Solr 10 and the client is 10.1.0.
+- **Impact:** Analyzers and index defaults stay in Lucene 9.4 compatibility mode.
 - **Recommendation:** Synchronize `luceneMatchVersion` with the Solr server version; full reindex.
 
 ### [T02] ARCH-02: Saxon 8.7 — critically outdated XSLT processor
-- **Description:** `net.sf.saxon:saxon:8.7` (released 2006) — the current version is Saxon-HE 12.x. About 18 years of security patches are missing.
-- **Impact:** Security risk; Saxon 8.7 does not support XSLT 3.0 (conflict with AGENTS.md).
-- **Recommendation:** Upgrade to `net.sf.saxon:Saxon-HE:12.5`; verify compatibility of the existing XSLT.
+- **Description:** When this was reported, the project used `net.sf.saxon:saxon:8.7` (released 2006), with about 18 years of security patches missing.
+- **Impact:** Security risk; Saxon 8.7 did not support XSLT 3.0 (conflict with AGENTS.md).
+- **Recommendation:** Fixed by commit `12cee8fd` for [ARUP-CAS/aiscr-digiarchiv-2#1174](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/issues/1174): the project uses `net.sf.saxon:Saxon-HE:13.1`, which supports XSLT 3.0. All project stylesheets compile with it.
+- **GitHub Issue:** ARUP-CAS/aiscr-digiarchiv-2#1174
+- **Tracking status:** tracked-closed
 
 ### [T02] ARCH-01: God classes: SolrSearcher (1,048 lines) and FedoraHarvester (1,024 lines)
 - **Description:** Both classes have excessive responsibilities (query building, access control, HTTP communication, data transformation all together).
@@ -106,7 +110,7 @@
 - **Recommendation:** Standardize on `java.net.http`.
 
 ### [T01] SOLR-012: Duplicated solrconfig.xml in 10 collections
-- **Description:** 10 of the 14 Solr collections share an identical `solrconfig.xml` (SHA-256: `5ce00b28...`).
+- **Description:** 10 of the 15 Solr collections share an identical `solrconfig.xml` (SHA-256: `9cc320e2...`).
 - **Impact:** Every change must be propagated to 10 files manually.
 - **Recommendation:** Consider Solr configset inheritance or generating the configuration in CI.
 

@@ -8,7 +8,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -103,6 +102,25 @@ public class LoginServlet extends HttpServlet {
         return pristupnost;
     } 
 
+    /**
+     * Rozhoduje, zda pozadavek smi spoustet indexaci. Povoleny jsou adresy z allowedIP,
+     * adresa 127.0.0.1 a prihlaseni uzivatele s pristupnosti alespon indexSecLevel.
+     * Adresa IPv6 ::1 povolena neni, pripadne musi byt v allowedIP jako 0:0:0:0:0:0:0:1.
+     *
+     * @param request servlet request
+     * @return true, pokud je indexace povolena
+     */
+    public static boolean isIndexingAllowed(HttpServletRequest request) {
+        boolean isAllowedIP = Options.getInstance().getJSONArray("allowedIP").toList().contains(request.getRemoteAddr());
+        boolean isLocalhost = request.getRemoteAddr().startsWith("127.0.0.1");
+        String pristupnost = pristupnost(request.getSession());
+        String confLevel = Options.getInstance().getString("indexSecLevel", "E");
+        LOGGER.log(Level.FINE,
+                "pristupnost -> {0}. confLevel -> {1}. isLocalhost -> {2}. isAllowedIP -> {3}. request -> {4}",
+                new Object[]{pristupnost, confLevel, isLocalhost, isAllowedIP, request.getRequestURL().toString()});
+        return isAllowedIP || isLocalhost || pristupnost.compareTo(confLevel) >= 0;
+    }
+
     public static String organizace(HttpSession session) {
         JSONObject ses = (JSONObject) session.getAttribute("user");
         if (ses != null && !ses.has("error")) {
@@ -164,16 +182,6 @@ public class LoginServlet extends HttpServlet {
                 JSONObject jo = new JSONObject();
                 try {
 
-                HttpSession session = req.getSession();
-                if (req.getParameter("JSESSIONID") != null) {
-                    Cookie userCookie = new Cookie("JSESSIONID", req.getParameter("JSESSIONID"));
-                    resp.addCookie(userCookie);
-                } else {
-                    String sessionId = session.getId();
-                    Cookie userCookie = new Cookie("JSESSIONID", sessionId);
-                    resp.addCookie(userCookie);
-                }
-                
                     String user = req.getParameter("user");
                     String pwd = req.getParameter("pwd");
                     if (req.getMethod().equals("POST")) {
@@ -189,6 +197,10 @@ public class LoginServlet extends HttpServlet {
                             return jo;
                         }
                         LOGGER.log(Level.FINE, jo.toString(2));
+                        // Nove ID session po prihlaseni (ochrana proti session fixation).
+                        // Cookie JSESSIONID posila kontejner, nastaveni je ve web.xml.
+                        req.getSession();
+                        req.changeSessionId();
                         req.getSession().setAttribute("user", jo);
                         req.getSession().setAttribute("userid", jo.getString("ident_cely"));
                         req.getSession().setMaxInactiveInterval(Options.getInstance().getInt("sessionTimeout", 300));

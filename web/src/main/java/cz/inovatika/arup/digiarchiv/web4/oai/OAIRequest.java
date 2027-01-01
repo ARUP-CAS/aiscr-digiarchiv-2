@@ -30,6 +30,7 @@ import javax.xml.transform.stream.StreamResult;
 import javax.xml.transform.stream.StreamSource;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.text.StringEscapeUtils;
 import org.apache.solr.client.solrj.SolrClient;
 import org.apache.solr.client.solrj.request.SolrQuery;
 import org.apache.solr.client.solrj.SolrServerException;
@@ -52,6 +53,11 @@ import org.xml.sax.InputSource;
 public class OAIRequest {
 
   public static final Logger LOGGER = Logger.getLogger(OAIRequest.class.getName());
+
+  /**
+   * Argumenty definované protokolem OAI-PMH 2.0.
+   */
+  private static final List<String> OAI_ARGUMENTS = List.of("verb", "identifier", "metadataPrefix", "from", "until", "set", "resumptionToken");
 
   private final Map<String, Transformer> dcTransformers = new HashMap<>();
   private Transformer forbiddenTransformer;
@@ -128,36 +134,36 @@ public class OAIRequest {
             + "xsi:schemaLocation=\"http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd\">\n";
   }
 
-  private static String escapeXml(String value) {
-    if (value == null) {
-      return "";
-    }
-    return value
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-            .replace("'", "&apos;");
-  }
-
   public String responseDateTag() {
     return "<responseDate>" + ZonedDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_INSTANT) + "</responseDate>\n";
   }
 
+  /**
+   * Sestaví element <code>request</code>. Jako atributy vypisuje jen argumenty
+   * definované protokolem OAI-PMH. Název atributu tak nikdy nepochází z
+   * požadavku a hodnota je escapovaná.
+   *
+   * @param req požadavek, ze kterého se čtou hodnoty argumentů
+   * @param version podporovaná verze rozhraní
+   * @return element <code>request</code> jako text
+   */
   public String requestTag(HttpServletRequest req, String version) {
     StringBuilder ret = new StringBuilder();
     ret.append("<request");
-    for (String p : req.getParameterMap().keySet()) {
-      ret.append(" ")
-              .append(escapeXml(p))
-              .append("=\"")
-              .append(escapeXml(req.getParameter(p)))
-              .append("\"");
+    for (String argument : OAI_ARGUMENTS) {
+      String value = req.getParameter(argument);
+      if (value != null) {
+        ret.append(" ")
+                .append(argument)
+                .append("=\"")
+                .append(StringEscapeUtils.escapeXml10(value))
+                .append("\"");
+      }
     }
     ret.append(">")
             .append(Options.getInstance().getJSONObject("OAI").getString("baseUrl"))
             .append("/")
-            .append(escapeXml(version))
+            .append(version)
             .append("/oai</request>\n");
     return ret.toString();
   }
@@ -602,13 +608,7 @@ public class OAIRequest {
         
           xml = transformByVersion(xml, old_version, version);
           // Change xmlns_amcr to the new
-          if ("2.0".equals(version)) {
-            xmlns_amcr = "https://api.aiscr.cz/schema/amcr/2.0/";
-          } else if ("2.1".equals(version)) {
-            xmlns_amcr = "https://api.aiscr.cz/schema/amcr/2.1/";
-          } else if ("2.2".equals(version)) {
-            xmlns_amcr = "https://api.aiscr.cz/schema/amcr/2.2/";
-          }
+          xmlns_amcr = amcrNamespace(version);
         
       }
 
@@ -707,12 +707,12 @@ public class OAIRequest {
     return sw.toString();
   }
 
-  private boolean shoulTransformVersion(String version, String xmlns_amcr) {
+  private static String amcrNamespace(String version) {
+    return "https://api.aiscr.cz/schema/amcr/" + version + "/";
+  }
 
-    return !(version == null
-            || ("2.0".equals(version) && "https://api.aiscr.cz/schema/amcr/2.0/".equals(xmlns_amcr))
-            || ("2.1".equals(version) && "https://api.aiscr.cz/schema/amcr/2.1/".equals(xmlns_amcr))
-            || ("2.2".equals(version) && "https://api.aiscr.cz/schema/amcr/2.2/".equals(xmlns_amcr)));
+  private boolean shoulTransformVersion(String version, String xmlns_amcr) {
+    return version != null && !amcrNamespace(version).equals(xmlns_amcr);
   }
 
   private String transformByVersion(String xml, String start_version, String end_version) throws TransformerException {

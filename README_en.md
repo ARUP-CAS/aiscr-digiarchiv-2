@@ -40,7 +40,7 @@ The AMCR Digital Archive is part of the Archaeological Information System of the
 | --- | --- |
 | Backend | Java / Jakarta Servlet |
 | Search | Apache Solr |
-| Data transformations | XSLT 2.0 (Saxon 8.7) |
+| Data transformations | XSLT 3.0 (Saxon-HE 13.1) |
 | Frontend | Angular 21 (TypeScript, SCSS) |
 | CI/CD | GitHub Actions |
 | Preview generation | ThumbnailsGenerator (standalone Java) |

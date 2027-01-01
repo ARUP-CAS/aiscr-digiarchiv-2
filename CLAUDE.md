@@ -20,7 +20,7 @@ web/src/main/ng/          → Angular 21 frontend (THE frontend)
 web/src/main/webapp/      → NOT the frontend (minimal JSP/descriptors)
 web/src/main/resources/   → XSLT transformations, config
 web/pom.xml               → Maven build (only build system)
-solr/                     → 14 Solr configsets
+solr/                     → 15 Solr configsets
 ThumbnailsGenerator/      → Standalone thumbnail utility (separate POM)
 .agents/                  → AI review artifacts
 ```
@@ -45,18 +45,16 @@ Commit format and allowed types: see `CONTRIBUTING.md` § Commit zprávy.
 
 | ID | Severity | Issue |
 |----|----------|-------|
-| BUG-003 | Kritická | Typo `multiValued="fslse"` in `solr/entities/conf/managed-schema:157` |
 | BUG-004 | Vysoká | `FedoraHarvester.indexModels()` — 10M records without pagination → OOM |
-| BUG-005 | Vysoká | luceneMatchVersion 9.4 vs solr-solrj 10.0.0 mismatch (all 14 collections) |
-| BUG-001 | Vysoká | Saxon 8.7 — 18 years without security patches |
+| BUG-005 | Vysoká | luceneMatchVersion 9.4 vs Solr 10 / solr-solrj 10.1.0 mismatch (all 15 collections) |
 | BUG-002 | Střední | `javax.mail` in Jakarta EE 11 project |
 
 ## Gotchas
 
 - `web/src/main/webapp/` is NOT the frontend — Angular lives in `web/src/main/ng/`
-- 10 of 14 Solr collections share identical `solrconfig.xml` — propagate changes to all
+- 10 of 15 Solr collections share identical `solrconfig.xml` — propagate changes to all
 - `entities/managed-schema` is 1000+ lines — grep-first, don't read entirely
-- Saxon 8.7 does NOT support XSLT 3.0 (despite earlier docs claiming it)
+- Saxon-HE 13.1 supports XSLT 3.0, and it is allowed; `web/src/main/webapp/oai2.xsl` runs in the browser and must stay XSLT 1.0
 - Main app and ThumbnailsGenerator both target Java 21
 - Base package inconsistency: main app `cz.inovatika.arup` vs ThumbnailsGenerator `cz.incad.arup`
 - Package typo: `web4.imagging` should be `web4.imaging`

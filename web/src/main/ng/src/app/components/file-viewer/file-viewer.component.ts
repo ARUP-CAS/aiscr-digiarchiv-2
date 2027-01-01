@@ -116,7 +116,8 @@ export class FileViewerComponent implements OnInit {
   }
 
   downloadUrl() {
-    return this.config.context + '/api/img/full?id=' + this.selectedFile().id + '&dist=' + this.selectedDist.path;
+    return this.config.context + '/api/img/full?id=' + encodeURIComponent(this.selectedFile().id)
+      + '&dist=' + encodeURIComponent(this.selectedDist.path);
   }
 
   imgPoint(doc: any, size: string) {

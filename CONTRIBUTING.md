@@ -122,7 +122,8 @@ Příklady:
 ### XSLT
 
 - Každý soubor musí mít **hlavičkový komentář** s popisem účelu a vstupním namespace.
-- XSLT 2.0 (Saxon 8.7) — XSLT 3.0 není podporováno; nevracejte se k XSLT 1.0 vzorům.
+- XSLT 3.0 (Saxon-HE 13.1) je povoleno; nevracejte se k XSLT 1.0 vzorům.
+- Výjimka: `web/src/main/webapp/oai2.xsl` zpracovává prohlížeč, proto musí zůstat v XSLT 1.0.
 - Namespace prefixy musí být konzistentní napříč všemi soubory.
 - Každá změna musí být validována proti vzorovým AMČR API datům.
 

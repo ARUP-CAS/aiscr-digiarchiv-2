@@ -20,6 +20,8 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.PrintWriter;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.text.StringEscapeUtils;
@@ -74,6 +76,19 @@ public class ImageServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e1.toString());
             response.getWriter().print(e1.toString());
         }
+    }
+
+    /**
+     * Sestavi hlavicku Content-Disposition podle RFC 6266. Parametr filename
+     * obsahuje jen bezpecne znaky ASCII, uplny nazev je ve filename* (RFC 5987).
+     *
+     * @param filename nazev souboru
+     * @return hodnota hlavicky
+     */
+    private static String contentDisposition(String filename) {
+        String ascii = filename.replaceAll("[^\\x20-\\x7E]|[\"\\\\%]", "_");
+        String encoded = URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20").replace("*", "%2A");
+        return "inline; filename=\"" + ascii + "\"; filename*=UTF-8''" + encoded;
     }
 
     private static BufferedImage logoImg(OutputStream out, ServletContext ctx) throws IOException {
@@ -145,7 +160,7 @@ public class ImageServlet extends HttpServlet {
             // String mime = getServletContext().getMimeType(f.getName());
             response.setContentType(mime);
 
-            response.setHeader("Content-Disposition", "filename=" + id);
+            response.setHeader("Content-Disposition", contentDisposition(id));
 
             // BufferedImage bi = ImageIO.read(f);
             BufferedImage bi = ImageIO.read(is);
@@ -251,7 +266,7 @@ public class ImageServlet extends HttpServlet {
                 String dist = request.getParameter("dist");
                 boolean distExists = false;
                 if (id != null && !id.equals("")) {
-                        File f = File.createTempFile("img-", "-"+dist.replace("/", ""), new File(InitServlet.TEMP_DIR ));
+                    File f = null;
                     try {
 
                         JSONObject doc = getDocument(id);
@@ -264,7 +279,7 @@ public class ImageServlet extends HttpServlet {
                         JSONArray distribuce = doc.getJSONArray("distribuce");
                         for (int i =0 ; i< distribuce.length(); i++) {
                           JSONObject d = distribuce.getJSONObject(i);
-                          if (dist.equals(d.optString("path"))) {
+                          if (dist != null && dist.equals(d.optString("path"))) {
                             mime = d.optString("mimetype");
                             filename = d.optString("filename");
                             distExists = true;
@@ -280,27 +295,33 @@ public class ImageServlet extends HttpServlet {
                         } else {
                             response.setContentType("image/jpeg");
                         }
-                        response.setHeader("Content-Disposition", "filename=" + filename);
+                        response.setHeader("Content-Disposition", contentDisposition(filename));
                         
                         String url = doc.getString("path") + "/" + dist;
                         if ( url.contains("record")) {
                             url = url.substring(url.indexOf("record"));
                         }
                         
-                        InputStream is = FedoraUtils.requestInputStream(url);
-                        FileUtils.copyInputStreamToFile(is, f);
+                        // Nazev docasneho souboru nesmi obsahovat vstup z pozadavku
+                        f = File.createTempFile("img-", "-orig", new File(InitServlet.TEMP_DIR));
+                        try (InputStream is = FedoraUtils.requestInputStream(url)) {
+                            FileUtils.copyInputStreamToFile(is, f);
+                        }
                         LOGGER.log(Level.FINE, "bytes received: {0}", f.length());
-                        IOUtils.copy(new FileInputStream(f), response.getOutputStream());
+                        try (InputStream fis = new FileInputStream(f)) {
+                            IOUtils.copy(fis, response.getOutputStream());
+                        }
                         // InputStream is = getFromFedora(id, "orig");
                         // IOUtils.copy(is, response.getOutputStream());
                         LogAnalytics.log(request, doc.getString("path"), "file", doc.getString("entity"));
-                        is.close();
 
                     } catch (Exception ex) {
                         LOGGER.log(Level.SEVERE, "", ex);
                         emptyImg(response, ctx);
                     } finally {
-                        f.delete(); 
+                        if (f != null) {
+                            f.delete();
+                        }
                     }
                 } else {
                     LOGGER.info("no id");

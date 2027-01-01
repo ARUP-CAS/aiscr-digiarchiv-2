@@ -156,7 +156,7 @@
    
    <!-- Samostatny nalez fields -->
    <field name="samostatny_nalez_okres" type="string" indexed="true" stored="true" multiValued="false" /> 
-   <field name="samostatny_nalez_projekt" type="text_general" indexed="true" stored="true" multiValued="fslse" /> 
+   <field name="samostatny_nalez_projekt" type="text_general" indexed="true" stored="true" multiValued="false" /> 
    <field name="samostatny_nalez_evidencni_cislo" type="text_general" indexed="true" stored="true" multiValued="false" /> 
    <field name="samostatny_nalez_hloubka" type="pint" indexed="true" stored="true" multiValued="false" /> 
    <field name="samostatny_nalez_okolnosti" type="string" indexed="true" stored="true" multiValued="false" /> 

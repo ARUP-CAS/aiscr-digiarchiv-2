@@ -13,6 +13,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -24,16 +25,24 @@ public class OAIServlet extends HttpServlet {
 
   public static final Logger LOGGER = Logger.getLogger(OAIServlet.class.getName());
 
-  private static String escapeXml(String value) {
-    if (value == null) {
-      return "";
+  /**
+   * Převede cestu požadavku na podporovanou verzi rozhraní. Podporované verze
+   * určuje nastavení <code>OAI.supportedVersions</code>. Vrací hodnotu z
+   * nastavení, nikdy text z požadavku, takže ji lze bezpečně vložit do odpovědi.
+   *
+   * @param pathInfo cesta za <code>/oai</code>, např. <code>/2.2</code>, <code>/v2.2</code> nebo <code>/v2</code>
+   * @return podporovaná verze, nebo <code>null</code>, pokud cesta žádné neodpovídá
+   */
+  private static String resolveVersion(String pathInfo) {
+    String requested = "/v2".equals(pathInfo) ? "2.0" : pathInfo.replace("/", "").replace("v", "");
+    JSONArray supportedVersions = Options.getInstance().getJSONObject("OAI").getJSONArray("supportedVersions");
+    for (int i = 0; i < supportedVersions.length(); i++) {
+      String supported = supportedVersions.getString(i);
+      if (supported.equals(requested)) {
+        return supported;
+      }
     }
-    return value
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-            .replace("'", "&apos;");
+    return null;
   }
 
   /**
@@ -47,20 +56,26 @@ public class OAIServlet extends HttpServlet {
    */
   protected void processRequest(HttpServletRequest request, HttpServletResponse response)
           throws ServletException, IOException {
-    String version = request.getPathInfo();
-    if (version == null) {
-      version = Options.getInstance().getJSONObject("OAI").getString("currentVersion");
-      String url = "/" + version + request.getRequestURI();
+    String pathInfo = request.getPathInfo();
+    if (pathInfo == null) {
+      String currentVersion = Options.getInstance().getJSONObject("OAI").getString("currentVersion");
+      if (resolveVersion("/" + currentVersion) == null) {
+        LOGGER.log(Level.SEVERE, "OAI.currentVersion {0} neni v OAI.supportedVersions", currentVersion);
+        response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        return;
+      }
+      String url = "/" + currentVersion + request.getRequestURI();
       if (request.getQueryString() != null) {
         url += "?" + request.getQueryString();
       }
       response.sendRedirect(url);
       return;
     }
-    if ("/v2".equals(version)) {
-      version = "2.0";
+    String version = resolveVersion(pathInfo);
+    if (version == null) {
+      response.sendError(HttpServletResponse.SC_NOT_FOUND);
+      return;
     }
-    version = version.replaceAll("/", "").replaceAll("v", "");
     try {
       String actionNameParam = request.getParameter("verb");
       if (actionNameParam != null) {
@@ -69,12 +84,20 @@ public class OAIServlet extends HttpServlet {
         if (authorization != null && authorization.toLowerCase().startsWith("basic")) {
           // Authorization: Basic base64credentials
           String base64Credentials = authorization.substring("Basic".length()).trim();
-          byte[] credDecoded = Base64.getDecoder().decode(base64Credentials);
-          String credentials = new String(credDecoded, StandardCharsets.UTF_8);
           // credentials = username:password
-          final String[] values = credentials.split(":", 2);
-          JSONObject jo = AuthService.login(values[0], values[1]);
+          String[] values;
+          try {
+            values = new String(Base64.getDecoder().decode(base64Credentials), StandardCharsets.UTF_8).split(":", 2);
+          } catch (IllegalArgumentException ex) {
+            values = new String[0];
+          }
+          JSONObject jo = values.length == 2
+                  ? AuthService.login(values[0], values[1])
+                  : new JSONObject().put("error", "malformed credentials");
           if (!jo.has("error")) {
+            // Nove ID session po prihlaseni (ochrana proti session fixation), stejne jako v LoginServlet
+            request.getSession();
+            request.changeSessionId();
             request.getSession().setAttribute("user", jo);
           } else {
             response.setContentType("text/xml;charset=UTF-8");
@@ -105,9 +128,8 @@ public class OAIServlet extends HttpServlet {
 
       } else {
         OAIRequest oai = new OAIRequest();
-        String safeVersion = escapeXml(version);
         String xml = oai.headerOAI() + oai.responseDateTag()
-                + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + safeVersion + "/oai</request>"
+                + "<request>" + Options.getInstance().getJSONObject("OAI").getString("baseUrl") + "/" + version + "/oai</request>"
                 + "<error code=\"badVerb\">verb is absent</error>"
                 + "</OAI-PMH>";
         response.setContentType("text/xml;charset=UTF-8");

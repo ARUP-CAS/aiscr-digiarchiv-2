@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
 import java.net.URLEncoder;
-import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import jakarta.servlet.ServletException;
@@ -41,25 +40,15 @@ public class FedoraServlet extends HttpServlet {
      */
     protected void processRequest(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {        
-        List<Object> allowedIP = Options.getInstance().getJSONArray("allowedIP").toList();
-        // System.out.println(request.getRemoteAddr());
-        // System.out.println(request.getHeader("X-Forwarded-For"));
-        boolean isAllowedIP = allowedIP.contains(request.getRemoteAddr());
-        // boolean isAllowedIP = false;
+        // Typ obsahu musi byt nastaven pred getWriter(), jinak se kodovani UTF-8 nepouzije
+        response.setContentType("application/json;charset=UTF-8");
         PrintWriter out = response.getWriter();
         try {
             String action = request.getPathInfo().substring(1);
             if (action != null) {
-                boolean isLocalhost = request.getRemoteAddr().startsWith("127.0.0.1");
-                String pristupnost = LoginServlet.pristupnost(request.getSession());
-                String confLevel = Options.getInstance().getString("indexSecLevel", "E");
-                LOGGER.log(Level.FINE,
-                        "pristupnost -> {0}. confLevel -> {1}. isLocalhost -> {2}. isAllowedIP -> {3}. request -> {4}",
-                        new Object[]{pristupnost, confLevel, isLocalhost, isAllowedIP, request.getRequestURL().toString()});
-                if (isAllowedIP || isLocalhost || pristupnost.compareTo(confLevel) >= 0) {
+                if (LoginServlet.isIndexingAllowed(request)) {
                     Actions actionToDo = Actions.valueOf(action.toUpperCase());
-                    
-                    response.setContentType("application/json;charset=UTF-8");
+
                     response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate"); // HTTP 1.1
                     JSONObject json = actionToDo.doPerform(request, response);
                     out.println(json.toString(2));

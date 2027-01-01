@@ -1,5 +1,6 @@
 package cz.inovatika.arup.digiarchiv.web4.museion;
 
+import cz.inovatika.arup.digiarchiv.web4.LoginServlet;
 import cz.inovatika.arup.digiarchiv.web4.index.SolrSearcher;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -42,7 +43,13 @@ public class MuseionServlet extends HttpServlet {
                     Actions actionToDo = Actions.valueOf(action.toUpperCase());
                     response.setContentType("application/json;charset=UTF-8");
                     //response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate"); // HTTP 1.1
-                    JSONObject json = actionToDo.doPerform(request, response);
+                    JSONObject json;
+                    if (actionToDo == Actions.INDEX && !LoginServlet.isIndexingAllowed(request)) {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        json = new JSONObject().put("error", "Insufficient rights");
+                    } else {
+                        json = actionToDo.doPerform(request, response);
+                    }
                     out.println(json.toString(2));
             } else {
                 out.print("action -> " + StringEscapeUtils.escapeHtml4(action));
