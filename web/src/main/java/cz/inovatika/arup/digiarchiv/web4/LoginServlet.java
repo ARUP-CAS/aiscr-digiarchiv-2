@@ -8,7 +8,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -164,16 +163,6 @@ public class LoginServlet extends HttpServlet {
                 JSONObject jo = new JSONObject();
                 try {
 
-                HttpSession session = req.getSession();
-                if (req.getParameter("JSESSIONID") != null) {
-                    Cookie userCookie = new Cookie("JSESSIONID", req.getParameter("JSESSIONID"));
-                    resp.addCookie(userCookie);
-                } else {
-                    String sessionId = session.getId();
-                    Cookie userCookie = new Cookie("JSESSIONID", sessionId);
-                    resp.addCookie(userCookie);
-                }
-                
                     String user = req.getParameter("user");
                     String pwd = req.getParameter("pwd");
                     if (req.getMethod().equals("POST")) {
@@ -189,6 +178,10 @@ public class LoginServlet extends HttpServlet {
                             return jo;
                         }
                         LOGGER.log(Level.FINE, jo.toString(2));
+                        // Nove ID session po prihlaseni (ochrana proti session fixation).
+                        // Cookie JSESSIONID posila kontejner, nastaveni je ve web.xml.
+                        req.getSession();
+                        req.changeSessionId();
                         req.getSession().setAttribute("user", jo);
                         req.getSession().setAttribute("userid", jo.getString("ident_cely"));
                         req.getSession().setMaxInactiveInterval(Options.getInstance().getInt("sessionTimeout", 300));
