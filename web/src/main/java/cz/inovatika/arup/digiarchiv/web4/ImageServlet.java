@@ -251,7 +251,7 @@ public class ImageServlet extends HttpServlet {
                 String dist = request.getParameter("dist");
                 boolean distExists = false;
                 if (id != null && !id.equals("")) {
-                        File f = File.createTempFile("img-", "-"+dist.replace("/", ""), new File(InitServlet.TEMP_DIR ));
+                    File f = null;
                     try {
 
                         JSONObject doc = getDocument(id);
@@ -264,7 +264,7 @@ public class ImageServlet extends HttpServlet {
                         JSONArray distribuce = doc.getJSONArray("distribuce");
                         for (int i =0 ; i< distribuce.length(); i++) {
                           JSONObject d = distribuce.getJSONObject(i);
-                          if (dist.equals(d.optString("path"))) {
+                          if (dist != null && dist.equals(d.optString("path"))) {
                             mime = d.optString("mimetype");
                             filename = d.optString("filename");
                             distExists = true;
@@ -287,20 +287,26 @@ public class ImageServlet extends HttpServlet {
                             url = url.substring(url.indexOf("record"));
                         }
                         
-                        InputStream is = FedoraUtils.requestInputStream(url);
-                        FileUtils.copyInputStreamToFile(is, f);
+                        // Nazev docasneho souboru nesmi obsahovat vstup z pozadavku
+                        f = File.createTempFile("img-", "-orig", new File(InitServlet.TEMP_DIR));
+                        try (InputStream is = FedoraUtils.requestInputStream(url)) {
+                            FileUtils.copyInputStreamToFile(is, f);
+                        }
                         LOGGER.log(Level.FINE, "bytes received: {0}", f.length());
-                        IOUtils.copy(new FileInputStream(f), response.getOutputStream());
+                        try (InputStream fis = new FileInputStream(f)) {
+                            IOUtils.copy(fis, response.getOutputStream());
+                        }
                         // InputStream is = getFromFedora(id, "orig");
                         // IOUtils.copy(is, response.getOutputStream());
                         LogAnalytics.log(request, doc.getString("path"), "file", doc.getString("entity"));
-                        is.close();
 
                     } catch (Exception ex) {
                         LOGGER.log(Level.SEVERE, "", ex);
                         emptyImg(response, ctx);
                     } finally {
-                        f.delete(); 
+                        if (f != null) {
+                            f.delete();
+                        }
                     }
                 } else {
                     LOGGER.info("no id");
