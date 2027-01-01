@@ -102,6 +102,24 @@ public class LoginServlet extends HttpServlet {
         return pristupnost;
     } 
 
+    /**
+     * Rozhoduje, zda pozadavek smi spoustet indexaci. Povoleny jsou adresy z allowedIP,
+     * localhost a prihlaseni uzivatele s pristupnosti alespon indexSecLevel.
+     *
+     * @param request servlet request
+     * @return true, pokud je indexace povolena
+     */
+    public static boolean isIndexingAllowed(HttpServletRequest request) {
+        boolean isAllowedIP = Options.getInstance().getJSONArray("allowedIP").toList().contains(request.getRemoteAddr());
+        boolean isLocalhost = request.getRemoteAddr().startsWith("127.0.0.1");
+        String pristupnost = pristupnost(request.getSession());
+        String confLevel = Options.getInstance().getString("indexSecLevel", "E");
+        LOGGER.log(Level.FINE,
+                "pristupnost -> {0}. confLevel -> {1}. isLocalhost -> {2}. isAllowedIP -> {3}. request -> {4}",
+                new Object[]{pristupnost, confLevel, isLocalhost, isAllowedIP, request.getRequestURL().toString()});
+        return isAllowedIP || isLocalhost || pristupnost.compareTo(confLevel) >= 0;
+    }
+
     public static String organizace(HttpSession session) {
         JSONObject ses = (JSONObject) session.getAttribute("user");
         if (ses != null && !ses.has("error")) {
