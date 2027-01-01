@@ -104,7 +104,8 @@ public class LoginServlet extends HttpServlet {
 
     /**
      * Rozhoduje, zda pozadavek smi spoustet indexaci. Povoleny jsou adresy z allowedIP,
-     * localhost a prihlaseni uzivatele s pristupnosti alespon indexSecLevel.
+     * adresa 127.0.0.1 a prihlaseni uzivatele s pristupnosti alespon indexSecLevel.
+     * Adresa IPv6 ::1 povolena neni, pripadne musi byt v allowedIP jako 0:0:0:0:0:0:0:1.
      *
      * @param request servlet request
      * @return true, pokud je indexace povolena
