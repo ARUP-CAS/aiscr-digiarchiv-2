@@ -27,7 +27,9 @@
 ### [T03] SOLR-001: Typo multiValued="fslse" in the entities schema
 - **Description:** `solr/entities/conf/managed-schema:157` — the field `samostatny_nalez_projekt` has a typo in a boolean attribute.
 - **Impact:** Undefined behavior when indexing a samostatný nález record.
-- **Recommendation:** Fix to `multiValued="false"` and reindex.
+- **Recommendation:** Fixed in [ARUP-CAS/aiscr-digiarchiv-2#1176](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/pull/1176): the value is now `multiValued="false"`. No reindexing is needed.
+- **GitHub Issue:** ARUP-CAS/aiscr-digiarchiv-2#1119
+- **Tracking status:** tracked-open
 
 ### [T03] SOLR-002: luceneMatchVersion=9.4 vs. solr-solrj 9.10.1 — configuration mismatch
 - **Description:** All 14 `solrconfig.xml` files have `luceneMatchVersion=9.4`, the client is 9.10.1.

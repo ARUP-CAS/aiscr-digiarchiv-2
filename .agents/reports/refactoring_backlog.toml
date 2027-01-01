@@ -39,10 +39,12 @@ recommendation = "Refactor `indexModels()` to cursor-based iteration (the patter
 id = "SOLR-001"
 title = "Typo multiValued=\"fslse\" in the entities schema"
 priority = "High"
+github_issue = "ARUP-CAS/aiscr-digiarchiv-2#1119"
+tracking_status = "tracked-open"
 task = "T03"
 description = "`solr/entities/conf/managed-schema:157` — the field `samostatny_nalez_projekt` has a typo in a boolean attribute."
 impact = "Undefined behavior when indexing a samostatný nález record."
-recommendation = "Fix to `multiValued=\"false\"` and reindex."
+recommendation = "Fixed in [ARUP-CAS/aiscr-digiarchiv-2#1176](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/pull/1176): the value is now `multiValued=\"false\"`. No reindexing is needed."
 
 [[item]]
 id = "SOLR-002"

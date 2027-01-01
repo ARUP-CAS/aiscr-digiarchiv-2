@@ -41,9 +41,10 @@ files = [
 id = "BUG-003"
 title = "Typo multiValued=\"fslse\" in the entities schema — undefined indexing behavior"
 severity = "Critical"
-github_issue = "new issue candidate"
-description = "The field `samostatny_nalez_projekt` has `multiValued=\"fslse\"` — a typo instead of `\"false\"`. Solr accepts the invalid boolean attribute and its behavior depends on the version. It may cause unexpected multi-valued behavior (storing multiple values in a single-value field) or failure to index a samostatný nález record with a parse exception error."
-recommended_fix = "Fix to `multiValued=\"false\"`. After the fix, reindex the entities collection (or at least records of type `samostatny_nalez`)."
+github_issue = "ARUP-CAS/aiscr-digiarchiv-2#1119"
+tracking_status = "tracked-open"
+description = "The field `samostatny_nalez_projekt` has `multiValued=\"fslse\"` — a typo instead of `\"false\"`. Solr accepts the invalid boolean attribute and its behavior depends on the version. It may cause unexpected multi-valued behavior (storing multiple values in a single-value field) or failure to index a samostatný nález record with a parse exception error. Checked on Solr 10.0.0: the typo was read as `false`, and the effective schema is identical before and after the fix."
+recommended_fix = "Fixed in [ARUP-CAS/aiscr-digiarchiv-2#1176](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/pull/1176): the value is now `multiValued=\"false\"`. No reindexing is needed."
 task = "T03"
 files = [
     { line = 157, path = "solr/entities/conf/managed-schema" },

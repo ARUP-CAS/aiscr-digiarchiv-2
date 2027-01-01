@@ -98,7 +98,7 @@ multiple repositories. Agents must prefer **conservative, compatible changes**.
 | `web/src/main/webapp/` | Minimal JSP / web descriptors only (NOT the frontend) |
 | `web/src/main/resources/` | XSLT transformations, application config |
 | `web/pom.xml` | Maven build (the only build system) |
-| `solr/` | 14 Apache Solr configsets |
+| `solr/` | 15 Apache Solr configsets |
 | `ThumbnailsGenerator/` | Standalone Java utility (separate POM, pkg `cz.incad.arup`) |
 | `.github/` | GitHub Actions CI/CD workflows |
 | `.agents/` | AI review artefacts — see `.agents/README.md` |
@@ -110,7 +110,7 @@ multiple repositories. Agents must prefer **conservative, compatible changes**.
 | Component | Technology | Version / Notes |
 |-----------|-----------|-----------------|
 | Backend | Java / Jakarta Servlet | Java 21 |
-| Search | Apache Solr | solr-solrj 10.0.0 (client) |
+| Search | Apache Solr | solr-solrj 10.1.0 (client) |
 | Transformations | XSLT (Saxon) | Saxon 8.7 — XSLT 2.0 only (XSLT 3.0 not supported) |
 | Frontend | Angular, TypeScript, SCSS | Angular 21 |
 | Build | Maven | `web/pom.xml`, `ThumbnailsGenerator/pom.xml` |

@@ -37,9 +37,10 @@
 
 - **Files:** `solr/entities/conf/managed-schema:157`
 - **Severity:** Critical
-- **GitHub Issue:** new issue candidate
-- **Description:** The field `samostatny_nalez_projekt` has `multiValued="fslse"` — a typo instead of `"false"`. Solr accepts the invalid boolean attribute and its behavior depends on the version. It may cause unexpected multi-valued behavior (storing multiple values in a single-value field) or failure to index a samostatný nález record with a parse exception error.
-- **Recommended fix:** Fix to `multiValued="false"`. After the fix, reindex the entities collection (or at least records of type `samostatny_nalez`).
+- **GitHub Issue:** ARUP-CAS/aiscr-digiarchiv-2#1119
+- **Tracking status:** tracked-open
+- **Description:** The field `samostatny_nalez_projekt` has `multiValued="fslse"` — a typo instead of `"false"`. Solr accepts the invalid boolean attribute and its behavior depends on the version. It may cause unexpected multi-valued behavior (storing multiple values in a single-value field) or failure to index a samostatný nález record with a parse exception error. Checked on Solr 10.0.0: the typo was read as `false`, and the effective schema is identical before and after the fix.
+- **Recommended fix:** Fixed in [ARUP-CAS/aiscr-digiarchiv-2#1176](https://github.com/ARUP-CAS/aiscr-digiarchiv-2/pull/1176): the value is now `multiValued="false"`. No reindexing is needed.
 - **Task:** T03
 
 ---

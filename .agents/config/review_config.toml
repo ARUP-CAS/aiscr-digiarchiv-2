@@ -215,7 +215,7 @@ relevant_for = [
 ]
 
 [[known_facts]]
-fact = "14 Solr collections — T03 likely requires split into sub-tasks (T03a–T03n)"
+fact = "15 Solr collections — T03 likely requires split into sub-tasks (T03a–T03n)"
 discovered_in = "T01"
 relevant_for = [
     "T03",
@@ -229,7 +229,7 @@ relevant_for = [
 ]
 
 [[known_facts]]
-fact = "10 of 14 Solr collections share an identical solrconfig.xml"
+fact = "10 of 15 Solr collections share an identical solrconfig.xml"
 discovered_in = "T01"
 relevant_for = [
     "T03",
@@ -259,7 +259,7 @@ backend = [
 ]
 search = [
     "Apache Solr 10.x",
-    "solr-solrj 10.0.0",
+    "solr-solrj 10.1.0",
 ]
 transformations = [
     "XSLT 2.0",

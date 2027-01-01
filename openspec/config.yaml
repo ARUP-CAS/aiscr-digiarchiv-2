@@ -8,7 +8,7 @@ context: |
   Tech stack: Java 21 / Jakarta Servlet backend under web/src/main/java/,
   Angular frontend under web/src/main/ng/ (web/src/main/webapp/ is NOT the
   frontend), XSLT transformations via Saxon 8.7 (XSLT 2.0 only), Apache Solr
-  with solr-solrj 10.0.0, Maven builds (web/pom.xml and
+  with solr-solrj 10.1.0, Maven builds (web/pom.xml and
   ThumbnailsGenerator/pom.xml). Docker/infrastructure files are maintained
   externally; no Java/Maven tests (web/src/test/ is absent), while Angular
   *.spec.ts test sources are present.
