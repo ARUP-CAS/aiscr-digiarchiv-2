@@ -46,6 +46,8 @@ public class FedoraServlet extends HttpServlet {
         // System.out.println(request.getHeader("X-Forwarded-For"));
         boolean isAllowedIP = allowedIP.contains(request.getRemoteAddr());
         // boolean isAllowedIP = false;
+        // Typ obsahu musi byt nastaven pred getWriter(), jinak se kodovani UTF-8 nepouzije
+        response.setContentType("application/json;charset=UTF-8");
         PrintWriter out = response.getWriter();
         try {
             String action = request.getPathInfo().substring(1);
@@ -58,8 +60,7 @@ public class FedoraServlet extends HttpServlet {
                         new Object[]{pristupnost, confLevel, isLocalhost, isAllowedIP, request.getRequestURL().toString()});
                 if (isAllowedIP || isLocalhost || pristupnost.compareTo(confLevel) >= 0) {
                     Actions actionToDo = Actions.valueOf(action.toUpperCase());
-                    
-                    response.setContentType("application/json;charset=UTF-8");
+
                     response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate"); // HTTP 1.1
                     JSONObject json = actionToDo.doPerform(request, response);
                     out.println(json.toString(2));
