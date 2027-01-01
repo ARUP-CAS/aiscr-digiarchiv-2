@@ -128,6 +128,18 @@ public class OAIRequest {
             + "xsi:schemaLocation=\"http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd\">\n";
   }
 
+  private static String escapeXml(String value) {
+    if (value == null) {
+      return "";
+    }
+    return value
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&apos;");
+  }
+
   public String responseDateTag() {
     return "<responseDate>" + ZonedDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_INSTANT) + "</responseDate>\n";
   }
@@ -136,9 +148,17 @@ public class OAIRequest {
     StringBuilder ret = new StringBuilder();
     ret.append("<request");
     for (String p : req.getParameterMap().keySet()) {
-      ret.append(" ").append(p).append("=\"").append(req.getParameter(p)).append("\"");
+      ret.append(" ")
+              .append(escapeXml(p))
+              .append("=\"")
+              .append(escapeXml(req.getParameter(p)))
+              .append("\"");
     }
-    ret.append(">").append(Options.getInstance().getJSONObject("OAI").getString("baseUrl")).append("/").append(version).append("/oai</request>\n");
+    ret.append(">")
+            .append(Options.getInstance().getJSONObject("OAI").getString("baseUrl"))
+            .append("/")
+            .append(escapeXml(version))
+            .append("/oai</request>\n");
     return ret.toString();
   }
 
