@@ -56,7 +56,8 @@ sestaví cestu `<path>/thumb`, načte obrázek z úložiště Fedora a:
 - převede jej do formátu PNG;
 - přidá vodoznak `assets/img/logo-watermark-white.png`;
 - nastaví `Content-Type: image/png`;
-- nastaví hlavičku `Content-Disposition: filename=<id>`.
+- nastaví hlavičku `Content-Disposition` s názvem `<id>` ve tvaru popsaném
+  u akce `FULL`.
 
 Průhlednost vodoznaku určuje serverová volba `watermark.alpha`. Výchozí
 konfigurace repozitáře používá hodnotu `0`, takže vodoznak není viditelný.
@@ -107,9 +108,11 @@ Akce provede následující kroky:
 7. zaznamená stažení pomocí `LogAnalytics`.
 
 Typ odpovědi se přebírá z hodnoty `mimetype` vybrané distribuce. Hlavička
-`Content-Disposition` obsahuje pouze `filename=<filename>` bez direktivy
-`attachment`, takže způsob zobrazení nebo stažení určuje klient podle typu
-obsahu.
+`Content-Disposition` má tvar
+`inline; filename="<ASCII název>"; filename*=UTF-8''<kódovaný název>`. V ASCII
+názvu jsou znaky mimo ASCII, řídicí znaky, uvozovky, zpětná lomítka a procenta
+nahrazeny podtržítkem. Úplný název je v parametru `filename*`. Kvůli hodnotě
+`inline` určuje způsob zobrazení nebo stažení klient podle typu obsahu.
 
 Na rozdíl od náhledových akcí se obsah nijak nepřevádí a nepřidává se do něj
 vodoznak.
