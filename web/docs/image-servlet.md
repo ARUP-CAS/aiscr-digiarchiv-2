@@ -161,7 +161,7 @@ vyžaduje, aby byl nadřazený záznam v indexu označen jako `searchable:true`.
 | Distribuce `dist` u `FULL` neexistuje | `404 Not Found`, text `Distribuce not found`. |
 | Překročené omezení četnosti | `429 Too Many Requests`. |
 | Chybějící `id` u `FULL` | V současné implementaci `500 Internal Server Error`, protože se omezení četnosti vyhodnotí před kontrolou parametru. |
-| Chybějící `dist` u jinak povoleného `FULL` | V současné implementaci `500 Internal Server Error`. |
+| Chybějící `dist` u jinak povoleného `FULL` | `404 Not Found`, text `Distribuce not found`. |
 | Neznámá akce, například `/img/unknown` | `500 Internal Server Error`. |
 | Požadavek na `/img` bez další části cesty | `200 OK` s textem `action -> null`. |
 | Neočekávaná `SecurityException` | `403 Forbidden`. |
